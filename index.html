@@ -267,6 +267,10 @@
     content: "·"; position: absolute; top: -11px; left: 50%;
     transform: translateX(-50%); font-size: 16px;
   }
+  .n.lo::after {
+    content: "·"; position: absolute; bottom: -11px; left: 50%;
+    transform: translateX(-50%); font-size: 16px;
+  }
   .n.u { border-bottom: 1.6px solid currentColor; padding-bottom: 1px; border-radius: 4px 4px 0 0; }
   .n.sel { background: rgba(0, 113, 227, 0.15); color: var(--blue); }
   .n.playing { background: var(--blue); color: #fff; transform: translateY(-2px) scale(1.08); }
@@ -1009,10 +1013,9 @@ function renderHeroScore() {
     bar.forEach((note) => {
       const myIdx = idx++;
       const el = document.createElement('span');
-      el.className = 'n' + (note.oct > 0 ? ' hi' : '') + (myIdx === selectedFlatIdx ? ' sel' : '');
+      el.className = 'n' + (note.oct > 0 ? ' hi' : note.oct < 0 ? ' lo' : '') + (myIdx === selectedFlatIdx ? ' sel' : '');
       el.dataset.idx = myIdx;
       el.textContent = note.d === 0 ? '-' : String(note.d);
-      if (note.oct < 0) el.style.borderBottom = '2px dotted currentColor';
       el.addEventListener('click', () => {
         selectedFlatIdx = myIdx;
         renderHeroScore();
