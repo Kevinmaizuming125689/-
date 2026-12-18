@@ -1,0 +1,94 @@
+name: Build Nota macOS App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'mac/**'
+      - '.github/workflows/build-macos.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: mac/requirements.txt
+
+      - name: Inject cloud_config.json from encrypted secret
+        env:
+          NOTA_CLOUD_CONFIG: ${{ secrets.NOTA_CLOUD_CONFIG }}
+        run: |
+          if [ -n "$NOTA_CLOUD_CONFIG" ]; then
+            printf '%s\n' "$NOTA_CLOUD_CONFIG" > mac/cloud_config.json
+            echo "Injected mac/cloud_config.json from NOTA_CLOUD_CONFIG secret."
+          else
+            echo "{}" > mac/cloud_config.json
+            echo "Warning: NOTA_CLOUD_CONFIG secret not set; using empty config."
+          fi
+
+      - name: Build Nota.app and DMG
+        working-directory: mac
+        run: |
+          chmod +x build_macos.sh
+          ./build_macos.sh
+
+      - name: Smoke-test Nota.app and capture real macOS screenshot
+        working-directory: mac
+        run: |
+          mkdir -p dist/preview
+          echo "Launching dist/Nota.app (main workspace preview) on real macOS runner..."
+          NOTA_SKIP_ONBOARD=1 "$PWD/dist/Nota.app/Contents/MacOS/Nota" &
+          APP_PID=$!
+          sleep 10
+
+          osascript -e 'tell application "System Events" to try
+            tell process "UserNotificationCenter" to click button "Allow" of window 1
+          end try' || true
+          osascript -e 'tell application "System Events" to key code 36' || true
+          sleep 2
+          osascript -e 'tell application "Nota" to activate' || true
+          sleep 3
+
+          screencapture -x dist/preview/nota_macos_fullscreen.png || true
+          if [ -f "$HOME/Library/Logs/Nota/nota_runtime.log" ]; then
+            cp "$HOME/Library/Logs/Nota/nota_runtime.log" dist/preview/nota_runtime.log
+          fi
+
+          osascript -e 'tell application "Nota" to quit' || true
+          sleep 2
+          kill "$APP_PID" 2>/dev/null || true
+          pkill -f "Nota.app/Contents/MacOS/Nota" || true
+          ls -lh dist/preview/
+
+      - name: Auto-publish DMG to v2.1.1 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v2.1.1 mac/dist/*.dmg --clobber
+
+      - name: Upload DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nota-macOS-DMG
+          path: mac/dist/*.dmg
+          retention-days: 30
+
+      - name: Upload Real macOS Screenshot & Logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Nota-macOS-Preview
+          path: mac/dist/preview/
+          retention-days: 30
