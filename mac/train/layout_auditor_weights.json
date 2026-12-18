@@ -1,0 +1,17 @@
+{
+  "n_profiles_trained": 5087,
+  "n_dense_corpus_scores": 350,
+  "simulated_pages": 1494,
+  "collisions": 0,
+  "page_overflows": 0,
+  "params": {
+    "single_min_gap": 14,
+    "grand_min_gap": 24,
+    "dense_extra_gap": 8,
+    "grand_staff_gap": 16,
+    "top_guard_normal": 12,
+    "top_guard_dense": 22,
+    "a4_printable_height_px": 885,
+    "val_mae_px": 1.054
+  }
+}
