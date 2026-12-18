@@ -12,21 +12,16 @@
   :root {
     --bg: #ffffff;
     --surface: #f5f5f7;
-    --surface-2: #fbfbfd;
     --ink: #1d1d1f;
     --ink-2: #6e6e73;
     --ink-3: #86868b;
     --blue: #0071e3;
     --blue-hover: #0077ed;
-    --line: rgba(0, 0, 0, 0.08);
     --ease: cubic-bezier(0.28, 0.11, 0.32, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  html {
-    scroll-behavior: smooth;
-    background: var(--bg);
-    color: var(--ink);
-  }
+  html { scroll-behavior: smooth; background: var(--bg); color: var(--ink); }
 
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro SC", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
@@ -70,17 +65,8 @@
     letter-spacing: -0.02em;
     color: var(--ink);
   }
-  .nav-brand img {
-    width: 22px;
-    height: 22px;
-    border-radius: 5px;
-    display: block;
-  }
-  .nav-menu {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-  }
+  .nav-brand img { width: 22px; height: 22px; border-radius: 5px; display: block; }
+  .nav-menu { display: flex; align-items: center; gap: 24px; }
   .nav-menu a.nav-link {
     font-size: 12px;
     color: rgba(29, 29, 31, 0.8);
@@ -106,13 +92,9 @@
     text-align: center;
     background: linear-gradient(180deg, #ffffff 0%, #fbfbfd 65%, #f5f5f7 100%);
   }
-  .hero-inner {
-    max-width: 980px;
-    margin: 0 auto;
-  }
+  .hero-inner { max-width: 980px; margin: 0 auto; }
   .hero-app-icon {
-    width: 72px;
-    height: 72px;
+    width: 72px; height: 72px;
     margin: 0 auto 22px;
     border-radius: 18px;
     overflow: hidden;
@@ -124,670 +106,431 @@
   .hero-app-icon img { width: 100%; height: 100%; display: block; object-fit: cover; }
 
   .hero-kicker {
-    font-size: 21px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    color: var(--ink);
+    font-size: 21px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink);
     margin-bottom: 8px;
-    opacity: 0;
-    transform: translateY(14px);
+    opacity: 0; transform: translateY(14px);
     animation: rise 0.85s var(--ease) 0.12s forwards;
   }
   .hero h1 {
     font-size: clamp(44px, 7.2vw, 76px);
-    font-weight: 700;
-    line-height: 1.06;
-    letter-spacing: -0.04em;
-    color: #000;
+    font-weight: 700; line-height: 1.06; letter-spacing: -0.04em; color: #000;
     margin-bottom: 18px;
-    opacity: 0;
-    transform: translateY(18px);
+    opacity: 0; transform: translateY(18px);
     animation: rise 0.9s var(--ease) 0.18s forwards;
   }
   .hero-sub {
     font-size: clamp(19px, 2.4vw, 24px);
-    font-weight: 400;
-    color: var(--ink-2);
-    letter-spacing: -0.015em;
-    max-width: 600px;
-    margin: 0 auto 30px;
-    opacity: 0;
-    transform: translateY(16px);
+    font-weight: 400; color: var(--ink-2); letter-spacing: -0.015em;
+    max-width: 600px; margin: 0 auto 30px;
+    opacity: 0; transform: translateY(16px);
     animation: rise 0.9s var(--ease) 0.26s forwards;
   }
   .hero-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 24px;
-    flex-wrap: wrap;
-    justify-content: center;
-    opacity: 0;
-    transform: translateY(14px);
+    display: inline-flex; align-items: center; gap: 24px; flex-wrap: wrap; justify-content: center;
+    opacity: 0; transform: translateY(14px);
     animation: rise 0.9s var(--ease) 0.34s forwards;
   }
   .btn-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--blue);
-    color: #fff;
-    font-size: 16px;
-    font-weight: 400;
-    padding: 12px 26px;
-    border-radius: 980px;
-    text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--blue); color: #fff; font-size: 16px; font-weight: 400;
+    padding: 12px 26px; border-radius: 980px; text-decoration: none;
     transition: background 0.2s var(--ease), transform 0.15s var(--ease);
   }
   .btn-primary:hover { background: var(--blue-hover); }
   .btn-primary:active { transform: scale(0.98); }
 
   .link-chevron {
-    font-size: 16px;
-    color: var(--blue);
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    font-size: 16px; color: var(--blue); text-decoration: none;
+    display: inline-flex; align-items: center; gap: 4px;
   }
   .link-chevron:hover { text-decoration: underline; }
   .link-chevron span { font-size: 18px; line-height: 1; }
 
   .hero-footnote {
-    margin-top: 14px;
-    font-size: 12px;
-    color: var(--ink-3);
-    opacity: 0;
-    animation: rise 0.9s var(--ease) 0.42s forwards;
+    margin-top: 14px; font-size: 12px; color: var(--ink-3);
+    opacity: 0; animation: rise 0.9s var(--ease) 0.42s forwards;
   }
 
-  @keyframes rise {
-    to { opacity: 1; transform: translateY(0); }
-  }
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
 
-  /* ==================== 产品真实界面展示窗口 ==================== */
+  /* ==================== 可交互 Hero 产品窗口 ==================== */
   .stage-wrap {
     max-width: 980px;
-    margin: 56px auto 0;
+    margin: 52px auto 0;
     opacity: 0;
     transform: translateY(28px) scale(0.985);
     animation: stageIn 1.05s var(--ease) 0.45s forwards;
   }
-  @keyframes stageIn {
-    to { opacity: 1; transform: translateY(0) scale(1); }
+  @keyframes stageIn { to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .stage-hint {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--ink-3);
   }
 
   .app-window {
     background: #f5f5f7;
     border-radius: 18px;
     border: 1px solid rgba(0, 0, 0, 0.1);
-    box-shadow:
-      0 32px 70px -20px rgba(0, 0, 0, 0.16),
-      0 6px 18px -6px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 32px 70px -20px rgba(0, 0, 0, 0.16), 0 6px 18px -6px rgba(0, 0, 0, 0.08);
     overflow: hidden;
     text-align: left;
     will-change: transform;
-    transition: transform 0.12s linear;
+    transition: transform 0.15s linear;
   }
   .win-bar {
-    height: 44px;
-    padding: 0 16px;
+    height: 44px; padding: 0 16px;
     background: rgba(247, 247, 249, 0.92);
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between;
   }
-  .win-dots {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .win-dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-  }
+  .win-dots { display: flex; align-items: center; gap: 8px; }
+  .win-dot { width: 11px; height: 11px; border-radius: 50%; }
   .win-dot.r { background: #ff5f57; }
   .win-dot.y { background: #febc2e; }
   .win-dot.g { background: #28c840; }
-  .win-title {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink-2);
-  }
-  .win-tools {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+  .win-title { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+  .win-tools { display: flex; align-items: center; gap: 8px; }
   .win-pill {
-    font-size: 11px;
-    color: var(--ink);
-    background: #fff;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    padding: 4px 10px;
-    border-radius: 980px;
+    font-family: inherit;
+    font-size: 11.5px; color: var(--ink); background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.08); padding: 4px 11px; border-radius: 980px;
+    cursor: pointer;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
   }
-  .win-pill.play {
-    background: #1d1d1f;
-    color: #fff;
-    border-color: transparent;
-  }
+  .win-pill:hover { background: #f0f0f2; }
+  .win-pill:active { transform: scale(0.95); }
+  .win-pill.active { background: rgba(0, 113, 227, 0.12); color: var(--blue); border-color: rgba(0, 113, 227, 0.25); }
+  .win-pill.play { background: #1d1d1f; color: #fff; border-color: transparent; }
+  .win-pill.play:hover { background: #333; }
+  .win-pill.play.playing { background: var(--blue); }
 
   .win-body {
     display: grid;
-    grid-template-columns: 200px 1fr;
-    min-height: 420px;
+    grid-template-columns: 196px 1fr;
+    min-height: 430px;
     background: #ececef;
   }
   .win-sidebar {
-    background: rgba(245, 245, 247, 0.95);
+    background: rgba(245, 245, 247, 0.96);
     border-right: 1px solid rgba(0, 0, 0, 0.06);
     padding: 16px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    display: flex; flex-direction: column; gap: 5px;
   }
-  .side-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--ink-3);
-    padding: 6px 10px 4px;
-  }
+  .side-label { font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 6px 10px 4px; }
   .side-item {
-    font-size: 12.5px;
-    color: var(--ink-2);
-    padding: 8px 10px;
-    border-radius: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    font-size: 12.5px; color: var(--ink-2); padding: 8px 10px; border-radius: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease);
   }
-  .side-item.active {
-    background: rgba(0, 113, 227, 0.1);
-    color: var(--blue);
-    font-weight: 500;
-  }
+  .side-item:hover { background: rgba(0, 0, 0, 0.04); }
+  .side-item.active { background: rgba(0, 113, 227, 0.1); color: var(--blue); font-weight: 500; }
   .side-item span.t { font-size: 11px; opacity: 0.65; }
 
   .win-canvas {
-    padding: 26px 32px 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
+    padding: 24px 28px 22px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     position: relative;
   }
   .score-sheet {
-    width: 100%;
-    max-width: 640px;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 30px 36px 34px;
+    width: 100%; max-width: 650px;
+    background: #ffffff; border-radius: 10px;
+    padding: 28px 34px 32px;
     box-shadow: 0 8px 26px rgba(0, 0, 0, 0.06);
     color: #111;
     font-family: "Times New Roman", "Songti SC", Georgia, serif;
+    transition: transform 0.35s var(--ease);
   }
   .sheet-title {
-    text-align: center;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    margin-bottom: 4px;
-    font-family: -apple-system, "PingFang SC", sans-serif;
+    text-align: center; font-size: 19px; font-weight: 700; letter-spacing: 0.04em;
+    margin-bottom: 4px; font-family: -apple-system, "PingFang SC", sans-serif;
   }
   .sheet-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12.5px;
-    color: #444;
-    margin-bottom: 24px;
+    display: flex; justify-content: space-between;
+    font-size: 12.5px; color: #444; margin-bottom: 22px;
   }
   .jianpu-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 21px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 21px; font-weight: 600; letter-spacing: 0.04em;
     padding: 12px 0;
   }
-  .jianpu-bar {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-  }
-  .barline {
-    width: 1.5px;
-    height: 24px;
-    background: #222;
-    opacity: 0.75;
-  }
+  .jianpu-bar { display: flex; align-items: baseline; gap: 12px; }
+  .barline { width: 1.5px; height: 24px; background: #222; opacity: 0.72; }
   .n {
-    position: relative;
-    display: inline-block;
-    padding: 0 3px;
-    line-height: 1.1;
+    position: relative; display: inline-block; padding: 2px 5px; line-height: 1.1;
+    border-radius: 6px; cursor: pointer; user-select: none;
+    transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.2s var(--spring);
   }
+  .n:hover { background: rgba(0, 0, 0, 0.06); }
   .n.hi::before {
-    content: "·";
-    position: absolute;
-    top: -12px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 16px;
+    content: "·"; position: absolute; top: -11px; left: 50%;
+    transform: translateX(-50%); font-size: 16px;
   }
-  .n.u {
-    border-bottom: 1.6px solid #111;
-    padding-bottom: 1px;
-  }
-  .n.sel {
-    background: rgba(0, 113, 227, 0.14);
-    color: var(--blue);
-    border-radius: 5px;
-  }
+  .n.u { border-bottom: 1.6px solid currentColor; padding-bottom: 1px; border-radius: 4px 4px 0 0; }
+  .n.sel { background: rgba(0, 113, 227, 0.15); color: var(--blue); }
+  .n.playing { background: var(--blue); color: #fff; transform: translateY(-2px) scale(1.08); }
   .dyn {
-    font-style: italic;
-    font-size: 13px;
-    color: #333;
-    position: absolute;
-    bottom: -18px;
-    left: 2px;
-    font-weight: 700;
+    font-style: italic; font-size: 12.5px; color: #333;
+    position: absolute; bottom: -18px; left: 4px; font-weight: 700;
   }
 
   .float-edit-bar {
     margin-top: 16px;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 10px;
-    border-radius: 980px;
-    background: rgba(255, 255, 255, 0.82);
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 8px; border-radius: 980px;
+    background: rgba(255, 255, 255, 0.86);
     backdrop-filter: blur(18px) saturate(180%);
     -webkit-backdrop-filter: blur(18px) saturate(180%);
     border: 1px solid rgba(0, 0, 0, 0.08);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
-    font-size: 12px;
-    color: var(--ink);
+    font-size: 12px; color: var(--ink);
   }
-  .float-edit-bar span {
-    padding: 5px 11px;
-    border-radius: 980px;
+  .float-edit-bar button {
+    border: none; background: transparent; font-family: inherit; font-size: 12px;
+    color: var(--ink); padding: 5px 11px; border-radius: 980px; cursor: pointer;
+    transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.15s var(--ease);
   }
-  .float-edit-bar span.act {
-    background: #1d1d1f;
-    color: #fff;
-  }
+  .float-edit-bar button:hover { background: rgba(0, 0, 0, 0.06); }
+  .float-edit-bar button:active { transform: scale(0.95); }
+  .float-edit-bar button.act { background: #1d1d1f; color: #fff; }
 
   /* ==================== 留白叙述段 ==================== */
   .statement {
-    max-width: 820px;
-    margin: 0 auto;
-    padding: 132px 24px 112px;
-    text-align: center;
+    max-width: 820px; margin: 0 auto;
+    padding: 132px 24px 112px; text-align: center;
   }
   .statement p {
     font-size: clamp(28px, 4.2vw, 44px);
-    font-weight: 600;
-    line-height: 1.28;
-    letter-spacing: -0.03em;
-    color: #d2d2d7;
+    font-weight: 600; line-height: 1.28; letter-spacing: -0.03em; color: #d2d2d7;
   }
-  .statement .ch {
-    transition: color 0.14s linear;
-  }
+  .statement .ch { transition: color 0.14s linear; }
   .statement .ch.lit { color: #1d1d1f; }
 
   /* ==================== Apple Bento 功能网格 ==================== */
-  .section {
-    max-width: 1024px;
-    margin: 0 auto;
-    padding: 0 24px 120px;
-  }
-  .section-head {
-    margin-bottom: 44px;
-  }
+  .section { max-width: 1024px; margin: 0 auto; padding: 0 24px 120px; }
+  .section-head { margin-bottom: 44px; }
   .section-head h2 {
-    font-size: clamp(32px, 4.8vw, 48px);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.1;
-    color: #000;
+    font-size: clamp(32px, 4.8vw, 48px); font-weight: 700; letter-spacing: -0.035em;
+    line-height: 1.1; color: #000;
   }
-  .section-head p {
-    margin-top: 10px;
-    font-size: 19px;
-    color: var(--ink-2);
-  }
+  .section-head p { margin-top: 10px; font-size: 19px; color: var(--ink-2); }
 
-  .bento {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-  }
+  .bento { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
   .card {
-    background: var(--surface);
-    border-radius: 26px;
-    padding: 40px 38px;
-    overflow: hidden;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    background: var(--surface); border-radius: 26px; padding: 40px 38px;
+    overflow: hidden; position: relative;
+    display: flex; flex-direction: column; justify-content: space-between;
     min-height: 360px;
+    transition: transform 0.45s var(--ease), box-shadow 0.45s var(--ease);
   }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.12); }
   .card.wide {
     grid-column: span 2;
-    display: grid;
-    grid-template-columns: 1fr 1.08fr;
-    gap: 36px;
-    align-items: center;
-    min-height: 340px;
+    display: grid; grid-template-columns: 0.92fr 1.16fr;
+    gap: 36px; align-items: center; min-height: 350px;
   }
-  .card.dark {
-    background: #111113;
-    color: #f5f5f7;
-  }
-  .card-eyebrow {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink-2);
-    margin-bottom: 10px;
-  }
+  .card.dark { background: #111113; color: #f5f5f7; }
+  .card-eyebrow { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 10px; }
   .card.dark .card-eyebrow { color: #a1a1a6; }
   .card h3 {
-    font-size: clamp(24px, 3vw, 32px);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.16;
-    margin-bottom: 12px;
+    font-size: clamp(24px, 3vw, 32px); font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1.16; margin-bottom: 12px;
   }
-  .card p {
-    font-size: 15.5px;
-    line-height: 1.6;
-    color: var(--ink-2);
-    max-width: 400px;
-  }
+  .card p { font-size: 15.5px; line-height: 1.6; color: var(--ink-2); max-width: 400px; }
   .card.dark p { color: #a1a1a6; }
 
-  /* Bento 内嵌极简视觉 */
+  /* Card 1: 专业五线谱 → 简谱交互台 */
   .mini-stage {
-    background: #fff;
-    border-radius: 16px;
-    padding: 24px 26px;
+    background: #fff; border-radius: 18px; padding: 22px 24px 20px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
     border: 1px solid rgba(0, 0, 0, 0.05);
   }
-  .staff-to-jp {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+  .stage-top-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
   }
-  .staff-svg { width: 100%; height: 64px; display: block; }
+  .stage-label { font-size: 11.5px; color: var(--ink-3); }
+  .mini-play-btn {
+    border: none; background: rgba(0, 113, 227, 0.1); color: var(--blue);
+    font-family: inherit; font-size: 11.5px; font-weight: 500;
+    padding: 4px 11px; border-radius: 980px; cursor: pointer;
+    transition: background 0.2s var(--ease), transform 0.15s var(--ease);
+  }
+  .mini-play-btn:hover { background: rgba(0, 113, 227, 0.18); }
+  .mini-play-btn:active { transform: scale(0.95); }
+
+  .staff-svg { width: 100%; height: 92px; display: block; overflow: visible; }
+  .staff-note {
+    cursor: pointer;
+    transition: transform 0.22s var(--spring);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .staff-note:hover .nh, .staff-note.active .nh { fill: var(--blue); }
+  .staff-note:hover .ns, .staff-note.active .ns { stroke: var(--blue); }
+  .staff-note.active { transform: translateY(-2px); }
+
   .arrow-down {
-    text-align: center;
-    font-size: 13px;
-    color: var(--ink-3);
-    letter-spacing: 0.08em;
+    text-align: center; font-size: 12px; color: var(--ink-3);
+    margin: 4px 0 8px;
+  }
+  .jp-box {
+    background: #fbfbfd; border-radius: 12px; padding: 10px 16px 14px;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+  }
+  .jp-box-head {
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 12px; color: var(--ink-2); margin-bottom: 6px;
   }
   .jp-preview {
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    padding: 12px 10px;
-    background: #fbfbfd;
-    border-radius: 10px;
+    display: flex; justify-content: space-around; align-items: center;
     font-family: "Times New Roman", Georgia, serif;
-    font-size: 22px;
-    font-weight: 700;
-    color: #111;
+    font-size: 23px; font-weight: 700; color: #111;
   }
+  .jp-chip {
+    padding: 3px 12px; border-radius: 8px; cursor: pointer;
+    transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.2s var(--spring);
+  }
+  .jp-chip:hover { background: rgba(0, 0, 0, 0.05); }
+  .jp-chip.active { background: var(--blue); color: #fff; transform: translateY(-2px); }
 
+  /* Card 2: 交互改谱卡 */
   .dark-edit-mock {
-    margin-top: 28px;
+    margin-top: 26px;
     background: rgba(255, 255, 255, 0.07);
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 16px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.85);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .dark-edit-mock .keys {
-    display: flex;
-    gap: 6px;
+  .dark-note-readout {
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 28px; font-weight: 700; color: #fff;
+    min-width: 34px; text-align: center;
+    transition: transform 0.22s var(--spring);
   }
-  .dark-edit-mock kbd {
-    font-family: inherit;
-    font-size: 12px;
-    padding: 4px 9px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
+  .dark-note-readout.pop { transform: scale(1.25); color: #2997ff; }
+  .dark-keys { display: flex; gap: 5px; flex-wrap: wrap; }
+  .dark-key {
+    border: none; font-family: inherit; font-size: 12.5px; font-weight: 500;
+    padding: 6px 10px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer;
+    transition: background 0.18s var(--ease), transform 0.15s var(--ease);
   }
+  .dark-key:hover { background: rgba(255, 255, 255, 0.24); }
+  .dark-key:active { transform: scale(0.92); }
+  .dark-key.active { background: var(--blue); }
+
+  /* Card 3: 5 大音色真实试听卡 */
+  .inst-pills {
+    margin-top: 22px;
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .inst-pill {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #fff; color: var(--ink);
+    font-family: inherit; font-size: 12.5px; font-weight: 500;
+    padding: 6px 12px; border-radius: 980px; cursor: pointer;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
+  }
+  .inst-pill:hover { background: #ebebee; }
+  .inst-pill:active { transform: scale(0.95); }
+  .inst-pill.active { background: #1d1d1f; color: #fff; border-color: transparent; }
 
   .wave-mock {
-    margin-top: 28px;
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
-    height: 54px;
+    margin-top: 20px;
+    display: flex; align-items: flex-end; gap: 6px; height: 48px;
   }
   .wave-mock i {
-    flex: 1;
-    border-radius: 99px;
-    background: #1d1d1f;
-    opacity: 0.18;
-    display: block;
+    flex: 1; border-radius: 99px; background: #1d1d1f; opacity: 0.16; display: block;
+    transition: height 0.22s var(--ease), background 0.22s var(--ease), opacity 0.22s var(--ease);
   }
-  .wave-mock i.on {
-    background: var(--blue);
-    opacity: 0.9;
-  }
+  .wave-mock.playing i { background: var(--blue); opacity: 0.85; }
 
-  .split-mock {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
+  /* Card 4: 原谱分屏 */
+  .split-mock { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .split-pane {
-    background: #fff;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    border-radius: 12px;
-    padding: 16px;
-    min-height: 150px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    background: #fff; border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 14px; padding: 16px; min-height: 158px;
+    display: flex; flex-direction: column; justify-content: space-between;
   }
-  .split-pane-tag {
-    font-size: 11px;
-    color: var(--ink-3);
-  }
-  .export-row {
-    margin-top: 18px;
-    font-size: 13px;
-    color: var(--ink-2);
-    letter-spacing: 0.02em;
-  }
+  .split-pane-tag { font-size: 11px; color: var(--ink-3); }
+  .export-row { margin-top: 18px; font-size: 13px; color: var(--ink-2); letter-spacing: 0.02em; }
 
-  /* ==================== 沉浸黑底滚动段 ==================== */
-  .black-band {
-    background: #000;
-    color: #fff;
-    padding: 140px 24px;
-    text-align: center;
-  }
-  .black-band-inner {
-    max-width: 740px;
-    margin: 0 auto;
-  }
+  /* ==================== 沉浸黑底段 ==================== */
+  .black-band { background: #000; color: #fff; padding: 140px 24px; text-align: center; }
+  .black-band-inner { max-width: 740px; margin: 0 auto; }
   .black-band h2 {
-    font-size: clamp(36px, 6vw, 60px);
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    line-height: 1.08;
-    margin-bottom: 20px;
+    font-size: clamp(36px, 6vw, 60px); font-weight: 700;
+    letter-spacing: -0.04em; line-height: 1.08; margin-bottom: 20px;
   }
-  .black-band p {
-    font-size: clamp(17px, 2.2vw, 21px);
-    color: #a1a1a6;
-    line-height: 1.6;
-  }
+  .black-band p { font-size: clamp(17px, 2.2vw, 21px); color: #a1a1a6; line-height: 1.6; }
 
   /* ==================== 真实三色外观切换 ==================== */
-  .theme-section {
-    max-width: 1024px;
-    margin: 0 auto;
-    padding: 120px 24px;
-    text-align: center;
-  }
+  .theme-section { max-width: 1024px; margin: 0 auto; padding: 120px 24px; text-align: center; }
   .theme-section h2 {
-    font-size: clamp(32px, 4.8vw, 48px);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    color: #000;
-    margin-bottom: 12px;
+    font-size: clamp(32px, 4.8vw, 48px); font-weight: 700; letter-spacing: -0.035em;
+    color: #000; margin-bottom: 12px;
   }
-  .theme-section .sub {
-    font-size: 18px;
-    color: var(--ink-2);
-    margin-bottom: 34px;
-  }
+  .theme-section .sub { font-size: 18px; color: var(--ink-2); margin-bottom: 34px; }
   .segmented {
-    display: inline-flex;
-    background: var(--surface);
-    padding: 4px;
-    border-radius: 980px;
+    display: inline-flex; background: var(--surface); padding: 4px; border-radius: 980px;
     margin-bottom: 36px;
   }
   .seg-btn {
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ink-2);
-    padding: 8px 20px;
-    border-radius: 980px;
-    cursor: pointer;
+    border: none; background: transparent; font-family: inherit;
+    font-size: 14px; font-weight: 500; color: var(--ink-2);
+    padding: 8px 20px; border-radius: 980px; cursor: pointer;
     transition: background 0.25s var(--ease), color 0.25s var(--ease), box-shadow 0.25s var(--ease);
   }
-  .seg-btn.active {
-    background: #fff;
-    color: #000;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  }
+  .seg-btn.active { background: #fff; color: #000; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
   .theme-preview {
-    max-width: 760px;
-    margin: 0 auto;
-    border-radius: 24px;
-    padding: 46px 40px;
+    max-width: 760px; margin: 0 auto; border-radius: 24px; padding: 46px 40px;
     border: 1px solid rgba(0, 0, 0, 0.08);
     transition: background 0.4s var(--ease), color 0.4s var(--ease), border-color 0.4s var(--ease);
-    background: #f5f5f7;
-    color: #1d1d1f;
+    background: #f5f5f7; color: #1d1d1f;
   }
-  .theme-preview.is-dark {
-    background: #161618;
-    color: #f5f5f7;
-    border-color: rgba(255, 255, 255, 0.1);
-  }
-  .theme-preview.is-warm {
-    background: #f3ead8;
-    color: #2b2317;
-    border-color: rgba(90, 68, 36, 0.14);
-  }
+  .theme-preview.is-dark { background: #161618; color: #f5f5f7; border-color: rgba(255, 255, 255, 0.1); }
+  .theme-preview.is-warm { background: #f3ead8; color: #2b2317; border-color: rgba(90, 68, 36, 0.14); }
   .theme-paper {
-    background: #ffffff;
-    color: #111;
-    border-radius: 12px;
-    padding: 28px 30px;
+    background: #ffffff; color: #111; border-radius: 12px; padding: 28px 30px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
     transition: background 0.4s var(--ease), color 0.4s var(--ease);
   }
-  .theme-preview.is-warm .theme-paper {
-    background: #faf4e6;
-    color: #2a2115;
-  }
-  .theme-caption {
-    margin-top: 20px;
-    font-size: 14px;
-    opacity: 0.72;
-  }
+  .theme-preview.is-warm .theme-paper { background: #faf4e6; color: #2a2115; }
+  .theme-caption { margin-top: 20px; font-size: 14px; opacity: 0.72; }
 
   /* ==================== 底部下载区 ==================== */
-  .download-band {
-    background: var(--surface);
-    padding: 108px 24px;
-    text-align: center;
-  }
+  .download-band { background: var(--surface); padding: 108px 24px; text-align: center; }
   .download-band img {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    margin-bottom: 20px;
+    width: 64px; height: 64px; border-radius: 16px; margin-bottom: 20px;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
   }
   .download-band h2 {
-    font-size: clamp(32px, 5vw, 48px);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    color: #000;
-    margin-bottom: 12px;
+    font-size: clamp(32px, 5vw, 48px); font-weight: 700; letter-spacing: -0.035em;
+    color: #000; margin-bottom: 12px;
   }
-  .download-band p {
-    font-size: 18px;
-    color: var(--ink-2);
-    margin-bottom: 28px;
-  }
-  .download-meta {
-    margin-top: 16px;
-    font-size: 12.5px;
-    color: var(--ink-3);
-  }
+  .download-band p { font-size: 18px; color: var(--ink-2); margin-bottom: 28px; }
+  .download-meta { margin-top: 16px; font-size: 12.5px; color: var(--ink-3); }
 
   /* ==================== Footer ==================== */
   .footer {
-    background: var(--surface);
-    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    background: var(--surface); border-top: 1px solid rgba(0, 0, 0, 0.08);
     padding: 22px 24px 32px;
   }
   .footer-inner {
-    max-width: 1024px;
-    margin: 0 auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 14px;
-    font-size: 12px;
-    color: var(--ink-3);
+    max-width: 1024px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3);
   }
-  .footer-links {
-    display: flex;
-    gap: 20px;
-    list-style: none;
-  }
-  .footer-links a {
-    color: var(--ink-2);
-    text-decoration: none;
-  }
+  .footer-links { display: flex; gap: 20px; list-style: none; }
+  .footer-links a { color: var(--ink-2); text-decoration: none; }
   .footer-links a:hover { text-decoration: underline; }
 
-  /* ==================== 克制淡入 ==================== */
-  .reveal {
-    opacity: 0;
-    transform: translateY(24px);
-    transition: opacity 0.75s var(--ease), transform 0.75s var(--ease);
-  }
-  .reveal.in {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  /* ==================== 滚动淡入 ==================== */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.75s var(--ease), transform 0.75s var(--ease); }
+  .reveal.in { opacity: 1; transform: translateY(0); }
 
   @media (max-width: 820px) {
     .nav-menu a.nav-link { display: none; }
@@ -795,8 +538,8 @@
     .win-sidebar { display: none; }
     .bento { grid-template-columns: 1fr; }
     .card.wide { grid-column: span 1; grid-template-columns: 1fr; }
-    .card { padding: 32px 26px; min-height: auto; }
-    .score-sheet { padding: 22px 18px; }
+    .card { padding: 32px 24px; min-height: auto; }
+    .score-sheet { padding: 22px 16px; }
     .jianpu-row { font-size: 17px; }
   }
 </style>
@@ -835,7 +578,7 @@
       <div class="hero-footnote">适用于 Windows 10 / 11 (64-bit) · 9.36 MB</div>
     </div>
 
-    <!-- 真实产品界面示意 -->
+    <!-- 可点击发声与试听的 Nota 窗口 -->
     <div class="stage-wrap">
       <div class="app-window" id="heroWindow">
         <div class="win-bar">
@@ -844,84 +587,37 @@
             <span class="win-dot y"></span>
             <span class="win-dot g"></span>
           </div>
-          <div class="win-title">月光奏鸣曲 · 简谱</div>
+          <div class="win-title" id="heroWinTitle">卡农片断 · 简谱</div>
           <div class="win-tools">
-            <span class="win-pill">原谱对照</span>
-            <span class="win-pill play">▶ 试听</span>
+            <button class="win-pill play" id="heroPlayBtn">▶ 试听</button>
           </div>
         </div>
         <div class="win-body">
           <aside class="win-sidebar">
             <div class="side-label">乐谱库</div>
-            <div class="side-item active"><span>月光奏鸣曲</span><span class="t">刚刚</span></div>
-            <div class="side-item"><span>梦中的婚礼</span><span class="t">昨天</span></div>
-            <div class="side-item"><span>致爱丽丝</span><span class="t">3天前</span></div>
-            <div class="side-item"><span>卡农 D 大调</span><span class="t">上周</span></div>
+            <div class="side-item active" data-piece="canon"><span>卡农片断</span><span class="t">1=C</span></div>
+            <div class="side-item" data-piece="ode"><span>欢乐颂</span><span class="t">1=C</span></div>
+            <div class="side-item" data-piece="twinkle"><span>小星星变奏</span><span class="t">1=G</span></div>
           </aside>
           <div class="win-canvas">
             <div class="score-sheet">
-              <div class="sheet-title">月光奏鸣曲</div>
+              <div class="sheet-title" id="heroSheetTitle">卡农片断</div>
               <div class="sheet-meta">
-                <span>1 = C &nbsp; 4/4</span>
-                <span>♩ = 72 &nbsp; Adagio</span>
+                <span id="heroSheetKey">1 = C &nbsp; 4/4</span>
+                <span id="heroSheetTempo">♩ = 84 &nbsp; Andante</span>
               </div>
-              <div class="jianpu-row">
-                <div class="jianpu-bar">
-                  <span class="n u">5<span class="dyn">p</span></span>
-                  <span class="n u">3</span>
-                  <span class="n u">2</span>
-                  <span class="n u sel">1</span>
-                </div>
-                <div class="barline"></div>
-                <div class="jianpu-bar">
-                  <span class="n">2</span>
-                  <span class="n u">3</span>
-                  <span class="n u">5</span>
-                  <span class="n hi">1</span>
-                </div>
-                <div class="barline"></div>
-                <div class="jianpu-bar">
-                  <span class="n">6</span>
-                  <span class="n">5</span>
-                  <span class="n">3</span>
-                  <span class="n">-</span>
-                </div>
-                <div class="barline"></div>
-              </div>
-              <div class="jianpu-row" style="margin-top: 10px;">
-                <div class="jianpu-bar">
-                  <span class="n u">1</span>
-                  <span class="n u">2</span>
-                  <span class="n u">3</span>
-                  <span class="n u">5</span>
-                </div>
-                <div class="barline"></div>
-                <div class="jianpu-bar">
-                  <span class="n">6</span>
-                  <span class="n hi u">1</span>
-                  <span class="n u">6</span>
-                  <span class="n">5</span>
-                </div>
-                <div class="barline"></div>
-                <div class="jianpu-bar">
-                  <span class="n">3</span>
-                  <span class="n">-</span>
-                  <span class="n">0</span>
-                  <span class="n">0</span>
-                </div>
-                <div class="barline"></div>
-              </div>
+              <div id="heroScoreRows"></div>
             </div>
             <div class="float-edit-bar">
-              <span class="act">音高</span>
-              <span>时值</span>
-              <span>连音</span>
-              <span>奏法</span>
-              <span>批注</span>
+              <button id="editUp" title="升高一度">音高 ↑</button>
+              <button id="editDown" title="降低一度">音高 ↓</button>
+              <button id="editOct" title="切换高八度">高八度</button>
+              <button id="editPlayNote" class="act">试听选中音</button>
             </div>
           </div>
         </div>
       </div>
+      <div class="stage-hint">提示：点击上方任意简谱音符可直接发声与改音，或点击「▶ 试听」体验逐音播放</div>
     </div>
   </section>
 
@@ -938,75 +634,126 @@
     </div>
 
     <div class="bento">
-      <!-- 宽卡 1：识谱 -->
+      <!-- 宽卡 1：严格规范五线谱（高音谱号 → G大调调号 ♯ → 4/4拍号 → G4 A4 B4 D5 → 小节线） -->
       <div class="card wide reveal">
         <div>
           <div class="card-eyebrow">智能识谱</div>
           <h3>看懂复杂五线谱，还原每一拍。</h3>
-          <p>支持图片与多页 PDF 导入，自动识别高/低音大谱表、多声部和弦、连音、反复跳房子与重音力度记号。</p>
+          <p>严格遵循谱号、调号、拍号与时值逻辑，精准识别大小谱表、多声部和弦、连音、反复跳房子与力度记号。</p>
         </div>
-        <div class="mini-stage staff-to-jp">
-          <svg class="staff-svg" viewBox="0 0 360 64" fill="none">
-            <g stroke="#1d1d1f" stroke-opacity="0.24" stroke-width="1">
-              <line x1="8" y1="14" x2="352" y2="14"/>
-              <line x1="8" y1="23" x2="352" y2="23"/>
-              <line x1="8" y1="32" x2="352" y2="32"/>
-              <line x1="8" y1="41" x2="352" y2="41"/>
-              <line x1="8" y1="50" x2="352" y2="50"/>
+        <div class="mini-stage">
+          <div class="stage-top-row">
+            <span class="stage-label">点选任意音符可联动对照并试听</span>
+            <button class="mini-play-btn" id="staffDemoPlay">▶ 播放示范</button>
+          </div>
+          <!-- 严格五线谱：5条线 y=22(F5), 32(D5), 42(B4), 52(G4), 62(E4) -->
+          <svg class="staff-svg" viewBox="0 0 360 90" fill="none" aria-label="G大调 4/4拍 五线谱示例：1 2 3 5">
+            <!-- 五条线 -->
+            <g stroke="#1d1d1f" stroke-opacity="0.32" stroke-width="1.1">
+              <line x1="8" y1="22" x2="348" y2="22"/>
+              <line x1="8" y1="32" x2="348" y2="32"/>
+              <line x1="8" y1="42" x2="348" y2="42"/>
+              <line x1="8" y1="52" x2="348" y2="52"/>
+              <line x1="8" y1="62" x2="348" y2="62"/>
             </g>
-            <g fill="#1d1d1f">
-              <ellipse cx="64" cy="41" rx="5.5" ry="4" transform="rotate(-18 64 41)"/>
-              <rect x="68.5" y="16" width="1.6" height="24"/>
-              <ellipse cx="128" cy="36.5" rx="5.5" ry="4" transform="rotate(-18 128 36.5)"/>
-              <rect x="132.5" y="13" width="1.6" height="23"/>
-              <ellipse cx="192" cy="32" rx="5.5" ry="4" transform="rotate(-18 192 32)"/>
-              <rect x="196.5" y="10" width="1.6" height="22"/>
-              <ellipse cx="268" cy="23" rx="5.5" ry="4" transform="rotate(-18 268 23)"/>
-              <rect x="272.5" y="6" width="1.6" height="17"/>
+            <!-- 1. 高音谱号 (Treble Clef，螺心围绕第二线 G4 y=52) -->
+            <g stroke="#1d1d1f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M27 72 C22 72, 19 68, 21 65 C23 63, 27 64, 27 67 C27 73, 33 74, 34 66 L30 13 C30 7, 36 7, 37 13 C38 22, 21 34, 21 49 C21 59, 29 63, 36 59 C42 56, 42 46, 35 44 C29 43, 26 48, 28 53 C29 56, 33 56, 34 54"/>
             </g>
-            <path d="M68.5 16 L198.1 10" stroke="#1d1d1f" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- 2. 调号：G大调（第五线 F5 y=22 处一个升号 ♯） -->
+            <g stroke="#1d1d1f" stroke-width="1.5" stroke-linecap="round">
+              <line x1="56" y1="12" x2="56" y2="32"/>
+              <line x1="62" y1="10" x2="62" y2="30"/>
+              <line x1="53" y1="19" x2="65" y2="16.5" stroke-width="2.2"/>
+              <line x1="53" y1="26.5" x2="65" y2="24" stroke-width="2.2"/>
+            </g>
+            <!-- 3. 拍号：4/4 -->
+            <g fill="#1d1d1f" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="22" text-anchor="middle">
+              <text x="86" y="40">4</text>
+              <text x="86" y="60">4</text>
+            </g>
+            <!-- 4. 音符（G大调 4/4拍：G4=1, A4=2, B4=3, D5=5，四分音符共4拍） -->
+            <!-- Note 0: G4 (第二线 y=52, 符干朝上) -->
+            <g class="staff-note" data-idx="0">
+              <ellipse class="nh" cx="136" cy="52" rx="6.2" ry="4.5" transform="rotate(-20 136 52)" fill="#1d1d1f"/>
+              <line class="ns" x1="141.6" y1="50.5" x2="141.6" y2="20" stroke="#1d1d1f" stroke-width="1.8"/>
+            </g>
+            <!-- Note 1: A4 (第二间 y=47, 符干朝上) -->
+            <g class="staff-note" data-idx="1">
+              <ellipse class="nh" cx="192" cy="47" rx="6.2" ry="4.5" transform="rotate(-20 192 47)" fill="#1d1d1f"/>
+              <line class="ns" x1="197.6" y1="45.5" x2="197.6" y2="15" stroke="#1d1d1f" stroke-width="1.8"/>
+            </g>
+            <!-- Note 2: B4 (第三线 y=42, 符干朝下) -->
+            <g class="staff-note" data-idx="2">
+              <ellipse class="nh" cx="248" cy="42" rx="6.2" ry="4.5" transform="rotate(-20 248 42)" fill="#1d1d1f"/>
+              <line class="ns" x1="242.4" y1="43.5" x2="242.4" y2="74" stroke="#1d1d1f" stroke-width="1.8"/>
+            </g>
+            <!-- Note 3: D5 (第四线 y=32, 符干朝下) -->
+            <g class="staff-note" data-idx="3">
+              <ellipse class="nh" cx="304" cy="32" rx="6.2" ry="4.5" transform="rotate(-20 304 32)" fill="#1d1d1f"/>
+              <line class="ns" x1="298.4" y1="33.5" x2="298.4" y2="64" stroke="#1d1d1f" stroke-width="1.8"/>
+            </g>
+            <!-- 5. 小节线 -->
+            <line x1="346" y1="22" x2="346" y2="62" stroke="#1d1d1f" stroke-width="1.8"/>
           </svg>
           <div class="arrow-down">↓</div>
-          <div class="jp-preview">
-            <span>1</span>
-            <span>2</span>
-            <span>3</span>
-            <span>5</span>
+          <div class="jp-box">
+            <div class="jp-box-head">1 = G &nbsp;&nbsp; 4/4</div>
+            <div class="jp-preview">
+              <span class="jp-chip" data-idx="0">1</span>
+              <span class="jp-chip" data-idx="1">2</span>
+              <span class="jp-chip" data-idx="2">3</span>
+              <span class="jp-chip" data-idx="3">5</span>
+              <span style="opacity:0.35;font-weight:400;">|</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 半卡 2（深色）：改谱 -->
+      <!-- 半卡 2（深色）：互动按键改谱 -->
       <div class="card dark reveal">
         <div>
           <div class="card-eyebrow">逐音改谱</div>
           <h3>点一下，就能改。</h3>
-          <p>支持单音与整组编辑、三连音与多连音、临时改拍号、文字批注与多步撤销。</p>
+          <p>支持单音与整组编辑、三连音与多连音、临时改拍号、文字批注与多步撤销。点击下方按键试听改音：</p>
         </div>
         <div class="dark-edit-mock">
-          <span>快捷键直达</span>
-          <div class="keys">
-            <kbd>←</kbd><kbd>→</kbd><kbd>1–7</kbd><kbd>Ctrl+Z</kbd>
+          <div class="dark-note-readout" id="darkNoteVal">1</div>
+          <div class="dark-keys" id="darkKeys">
+            <button class="dark-key active" data-deg="1">1</button>
+            <button class="dark-key" data-deg="2">2</button>
+            <button class="dark-key" data-deg="3">3</button>
+            <button class="dark-key" data-deg="4">4</button>
+            <button class="dark-key" data-deg="5">5</button>
+            <button class="dark-key" data-deg="6">6</button>
+            <button class="dark-key" data-deg="7">7</button>
           </div>
         </div>
       </div>
 
-      <!-- 半卡 3（浅色）：试听 -->
+      <!-- 半卡 3（浅色）：5 大音色真实试听 -->
       <div class="card reveal">
         <div>
           <div class="card-eyebrow">情感试听</div>
           <h3>会呼吸的播放。</h3>
-          <p>内置键盘、弦乐、弹拨、管乐与打击乐音色，自动遵循拍号律动、渐强渐弱与反复记号，点哪播哪。</p>
+          <p>内置五大音色家族，自动遵循拍号律动、渐强渐弱与反复记号。点选下方音色直接试听：</p>
+          <div class="inst-pills" id="instPills">
+            <button class="inst-pill active" data-inst="piano">键盘</button>
+            <button class="inst-pill" data-inst="strings">弦乐</button>
+            <button class="inst-pill" data-inst="plucked">弹拨</button>
+            <button class="inst-pill" data-inst="wind">管乐</button>
+            <button class="inst-pill" data-inst="perc">打击乐</button>
+          </div>
         </div>
-        <div class="wave-mock" aria-hidden="true">
+        <div class="wave-mock" id="waveMock" aria-hidden="true">
           <i style="height:26%"></i><i style="height:48%"></i><i style="height:70%"></i>
-          <i class="on" style="height:92%"></i><i class="on" style="height:64%"></i><i class="on" style="height:82%"></i>
-          <i class="on" style="height:50%"></i><i style="height:74%"></i><i style="height:42%"></i>
+          <i style="height:92%"></i><i style="height:64%"></i><i style="height:82%"></i>
+          <i style="height:50%"></i><i style="height:74%"></i><i style="height:42%"></i>
           <i style="height:62%"></i><i style="height:34%"></i><i style="height:24%"></i>
         </div>
       </div>
 
-      <!-- 宽卡 4：分屏与导出 -->
+      <!-- 宽卡 4：原谱分屏（C大调 4/4：C4四分 + E4四分 + G4二分 = 4拍） -->
       <div class="card wide reveal">
         <div>
           <div class="card-eyebrow">对照与导出</div>
@@ -1016,23 +763,39 @@
         </div>
         <div class="split-mock">
           <div class="split-pane">
-            <span class="split-pane-tag">原版五线谱</span>
-            <svg viewBox="0 0 160 56" fill="none" style="width:100%;height:56px;">
-              <g stroke="#1d1d1f" stroke-opacity="0.25" stroke-width="1">
-                <line x1="4" y1="12" x2="156" y2="12"/><line x1="4" y1="20" x2="156" y2="20"/>
-                <line x1="4" y1="28" x2="156" y2="28"/><line x1="4" y1="36" x2="156" y2="36"/>
-                <line x1="4" y1="44" x2="156" y2="44"/>
+            <span class="split-pane-tag">原版五线谱（C 大调 4/4）</span>
+            <svg viewBox="0 0 176 64" fill="none" style="width:100%;height:64px;">
+              <g stroke="#1d1d1f" stroke-opacity="0.28" stroke-width="0.9">
+                <line x1="4" y1="14" x2="170" y2="14"/><line x1="4" y1="22" x2="170" y2="22"/>
+                <line x1="4" y1="30" x2="170" y2="30"/><line x1="4" y1="38" x2="170" y2="38"/>
+                <line x1="4" y1="46" x2="170" y2="46"/>
               </g>
-              <circle cx="38" cy="36" r="3.6" fill="#1d1d1f"/>
-              <circle cx="76" cy="28" r="3.6" fill="#1d1d1f"/>
-              <circle cx="114" cy="20" r="3.6" fill="#0071e3"/>
+              <!-- 谱号 -->
+              <path d="M16 54 C13 54,11 51,13 49 C14 48,17 48,17 50 C17 54,21 55,21 49 L19 10 C19 6,23 6,24 10 C24 16,13 25,13 36 C13 43,18 46,23 43 C27 41,27 34,22 33 C18 32,16 36,17 39" stroke="#1d1d1f" stroke-width="1.5" stroke-linecap="round"/>
+              <!-- 拍号 4/4 -->
+              <g fill="#1d1d1f" font-family="Georgia,serif" font-weight="700" font-size="16" text-anchor="middle">
+                <text x="38" y="28">4</text>
+                <text x="38" y="44">4</text>
+              </g>
+              <!-- C4 (下加一线 y=54) -->
+              <line x1="56" y1="54" x2="72" y2="54" stroke="#1d1d1f" stroke-width="1"/>
+              <ellipse cx="64" cy="54" rx="4.6" ry="3.3" transform="rotate(-18 64 54)" fill="#1d1d1f"/>
+              <line x1="68.2" y1="53" x2="68.2" y2="30" stroke="#1d1d1f" stroke-width="1.3"/>
+              <!-- E4 (第一线 y=46) -->
+              <ellipse cx="98" cy="46" rx="4.6" ry="3.3" transform="rotate(-18 98 46)" fill="#1d1d1f"/>
+              <line x1="102.2" y1="45" x2="102.2" y2="22" stroke="#1d1d1f" stroke-width="1.3"/>
+              <!-- G4 (第二线 y=38, 二分音符空心符头) -->
+              <ellipse cx="134" cy="38" rx="4.8" ry="3.4" transform="rotate(-18 134 38)" stroke="#0071e3" stroke-width="1.6" fill="#fff"/>
+              <line x1="138.4" y1="37" x2="138.4" y2="14" stroke="#0071e3" stroke-width="1.4"/>
+              <!-- 小节线 -->
+              <line x1="168" y1="14" x2="168" y2="46" stroke="#1d1d1f" stroke-width="1.4"/>
             </svg>
-            <span class="split-pane-tag">第 1 页</span>
+            <span class="split-pane-tag">第 1 小节</span>
           </div>
           <div class="split-pane">
-            <span class="split-pane-tag">简谱视图</span>
-            <div style="font-family:'Times New Roman',serif;font-size:20px;font-weight:700;display:flex;justify-content:space-around;">
-              <span>1</span><span>3</span><span style="color:#0071e3;">5</span><span>-</span>
+            <span class="split-pane-tag">简谱视图（1 = C  4/4）</span>
+            <div style="font-family:'Times New Roman',serif;font-size:21px;font-weight:700;display:flex;justify-content:space-around;align-items:center;">
+              <span>1</span><span>3</span><span style="color:#0071e3;">5</span><span style="color:#0071e3;">-</span><span style="opacity:0.35;font-weight:400;">|</span>
             </div>
             <span class="split-pane-tag">同步高亮</span>
           </div>
@@ -1101,34 +864,315 @@
 </footer>
 
 <script>
-/* 滚动淡入 */
+/* ==================== Web Audio 真实乐器合成引擎 (A4 = 440Hz) ==================== */
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+const MAJOR_SEMITONES = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11 };
+function degreeToFreq(deg, keyOffset = 0, oct = 0) {
+  if (!deg || deg === 0) return 0;
+  const semi = (MAJOR_SEMITONES[deg] || 0) + keyOffset + oct * 12;
+  const midi = 60 + semi; // C4 = 60
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function playTone(freq, duration = 0.5, inst = 'piano', vol = 0.24) {
+  if (!freq) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const master = ctx.createGain();
+  master.connect(ctx.destination);
+
+  if (inst === 'piano') {
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, now);
+    o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 2, now);
+    g2.gain.setValueAtTime(0.28, now);
+    o1.connect(master); o2.connect(g2); g2.connect(master);
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(vol, now + 0.012);
+    master.gain.exponentialRampToValueAtTime(vol * 0.35, now + 0.16);
+    master.gain.exponentialRampToValueAtTime(0.0008, now + duration + 0.35);
+    o1.start(now); o2.start(now);
+    o1.stop(now + duration + 0.4); o2.stop(now + duration + 0.4);
+  } else if (inst === 'strings') {
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'lowpass'; flt.frequency.setValueAtTime(1600, now);
+    o1.type = 'sawtooth'; o1.frequency.setValueAtTime(freq, now);
+    o2.type = 'sawtooth'; o2.frequency.setValueAtTime(freq * 1.003, now);
+    o1.connect(flt); o2.connect(flt); flt.connect(master);
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(vol * 0.55, now + 0.12);
+    master.gain.setValueAtTime(vol * 0.5, now + duration * 0.7);
+    master.gain.exponentialRampToValueAtTime(0.0008, now + duration + 0.3);
+    o1.start(now); o2.start(now);
+    o1.stop(now + duration + 0.35); o2.stop(now + duration + 0.35);
+  } else if (inst === 'plucked') {
+    const o = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(2800, now);
+    flt.frequency.exponentialRampToValueAtTime(520, now + 0.25);
+    o.type = 'triangle'; o.frequency.setValueAtTime(freq, now);
+    o.connect(flt); flt.connect(master);
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(vol * 1.1, now + 0.006);
+    master.gain.exponentialRampToValueAtTime(0.0008, now + Math.min(duration + 0.2, 0.55));
+    o.start(now); o.stop(now + 0.6);
+  } else if (inst === 'wind') {
+    const o = ctx.createOscillator();
+    const lfo = ctx.createOscillator(), lg = ctx.createGain();
+    lfo.frequency.setValueAtTime(5.2, now); lg.gain.setValueAtTime(3.2, now);
+    lfo.connect(lg); lg.connect(o.frequency);
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, now);
+    o.connect(master);
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(vol * 0.85, now + 0.08);
+    master.gain.exponentialRampToValueAtTime(0.0008, now + duration + 0.18);
+    o.start(now); lfo.start(now);
+    o.stop(now + duration + 0.22); lfo.stop(now + duration + 0.22);
+  } else {
+    const o = ctx.createOscillator();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq * 1.5, now);
+    o.frequency.exponentialRampToValueAtTime(freq, now + 0.03);
+    o.connect(master);
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(vol * 1.15, now + 0.004);
+    master.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+    o.start(now); o.stop(now + 0.3);
+  }
+}
+
+/* ==================== Hero 互动乐谱窗口 ==================== */
+const PIECES = {
+  canon: {
+    title: '卡农片断', keyLabel: '1 = C   4/4', tempoLabel: '♩ = 88   Andante', keyOffset: 0, bpm: 88,
+    bars: [
+      [ {d:3,oct:0}, {d:2,oct:0}, {d:1,oct:0}, {d:7,oct:-1} ],
+      [ {d:6,oct:-1}, {d:5,oct:-1}, {d:6,oct:-1}, {d:7,oct:-1} ],
+      [ {d:1,oct:0}, {d:3,oct:0}, {d:5,oct:0}, {d:1,oct:1} ]
+    ]
+  },
+  ode: {
+    title: '欢乐颂', keyLabel: '1 = C   4/4', tempoLabel: '♩ = 112   Allegro', keyOffset: 0, bpm: 112,
+    bars: [
+      [ {d:3,oct:0}, {d:3,oct:0}, {d:4,oct:0}, {d:5,oct:0} ],
+      [ {d:5,oct:0}, {d:4,oct:0}, {d:3,oct:0}, {d:2,oct:0} ],
+      [ {d:1,oct:0}, {d:1,oct:0}, {d:2,oct:0}, {d:3,oct:0} ]
+    ]
+  },
+  twinkle: {
+    title: '小星星变奏', keyLabel: '1 = G   4/4', tempoLabel: '♩ = 104   Moderato', keyOffset: 7, bpm: 104,
+    bars: [
+      [ {d:1,oct:0}, {d:1,oct:0}, {d:5,oct:0}, {d:5,oct:0} ],
+      [ {d:6,oct:0}, {d:6,oct:0}, {d:5,oct:0}, {d:0,oct:0} ],
+      [ {d:4,oct:0}, {d:4,oct:0}, {d:3,oct:0}, {d:3,oct:0} ]
+    ]
+  }
+};
+
+let currentPieceKey = 'canon';
+let selectedFlatIdx = 0;
+let heroTimer = null;
+
+function flatNotes() {
+  const out = [];
+  PIECES[currentPieceKey].bars.forEach((b, bi) => b.forEach((n, ni) => out.push({ n, bi, ni })));
+  return out;
+}
+
+function renderHeroScore() {
+  const p = PIECES[currentPieceKey];
+  document.getElementById('heroWinTitle').textContent = p.title + ' · 简谱';
+  document.getElementById('heroSheetTitle').textContent = p.title;
+  document.getElementById('heroSheetKey').textContent = p.keyLabel;
+  document.getElementById('heroSheetTempo').textContent = p.tempoLabel;
+
+  const container = document.getElementById('heroScoreRows');
+  container.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'jianpu-row';
+  let idx = 0;
+  p.bars.forEach((bar) => {
+    const barEl = document.createElement('div');
+    barEl.className = 'jianpu-bar';
+    bar.forEach((note) => {
+      const myIdx = idx++;
+      const el = document.createElement('span');
+      el.className = 'n' + (note.oct > 0 ? ' hi' : '') + (myIdx === selectedFlatIdx ? ' sel' : '');
+      el.dataset.idx = myIdx;
+      el.textContent = note.d === 0 ? '-' : String(note.d);
+      if (note.oct < 0) el.style.borderBottom = '2px dotted currentColor';
+      el.addEventListener('click', () => {
+        selectedFlatIdx = myIdx;
+        renderHeroScore();
+        if (note.d > 0) playTone(degreeToFreq(note.d, p.keyOffset, note.oct), 0.45, 'piano', 0.26);
+      });
+      barEl.appendChild(el);
+    });
+    row.appendChild(barEl);
+    const bl = document.createElement('div');
+    bl.className = 'barline';
+    row.appendChild(bl);
+  });
+  container.appendChild(row);
+}
+
+function stopHeroPlay() {
+  if (heroTimer) { clearTimeout(heroTimer); heroTimer = null; }
+  const btn = document.getElementById('heroPlayBtn');
+  btn.textContent = '▶ 试听';
+  btn.classList.remove('playing');
+  document.querySelectorAll('#heroScoreRows .n.playing').forEach(el => el.classList.remove('playing'));
+}
+
+document.getElementById('heroPlayBtn').addEventListener('click', () => {
+  if (heroTimer) { stopHeroPlay(); return; }
+  const btn = document.getElementById('heroPlayBtn');
+  btn.textContent = '■ 停止';
+  btn.classList.add('playing');
+  const p = PIECES[currentPieceKey];
+  const notes = flatNotes();
+  const stepMs = (60 / p.bpm) * 1000;
+  let i = 0;
+  function tick() {
+    document.querySelectorAll('#heroScoreRows .n.playing').forEach(el => el.classList.remove('playing'));
+    if (i >= notes.length) { stopHeroPlay(); return; }
+    const item = notes[i];
+    const el = document.querySelector(`#heroScoreRows .n[data-idx="${i}"]`);
+    if (el) el.classList.add('playing');
+    if (item.n.d > 0) playTone(degreeToFreq(item.n.d, p.keyOffset, item.n.oct), stepMs / 1000 * 0.9, 'piano', 0.26);
+    i++;
+    heroTimer = setTimeout(tick, stepMs);
+  }
+  tick();
+});
+
+document.querySelectorAll('.side-item').forEach((el) => {
+  el.addEventListener('click', () => {
+    stopHeroPlay();
+    currentPieceKey = el.dataset.piece;
+    selectedFlatIdx = 0;
+    document.querySelectorAll('.side-item').forEach(s => s.classList.toggle('active', s === el));
+    renderHeroScore();
+  });
+});
+
+function editSelected(fn) {
+  const p = PIECES[currentPieceKey];
+  const item = flatNotes()[selectedFlatIdx];
+  if (!item) return;
+  fn(item.n);
+  renderHeroScore();
+  if (item.n.d > 0) playTone(degreeToFreq(item.n.d, p.keyOffset, item.n.oct), 0.42, 'piano', 0.25);
+}
+document.getElementById('editUp').addEventListener('click', () => editSelected(n => { n.d = n.d === 0 ? 1 : (n.d % 7) + 1; }));
+document.getElementById('editDown').addEventListener('click', () => editSelected(n => { n.d = n.d <= 1 ? 7 : n.d - 1; }));
+document.getElementById('editOct').addEventListener('click', () => editSelected(n => { n.oct = n.oct > 0 ? 0 : 1; }));
+document.getElementById('editPlayNote').addEventListener('click', () => editSelected(() => {}));
+renderHeroScore();
+
+/* ==================== Card 1：G大调五线谱 ↔ 简谱联动发声 ==================== */
+const staffFreqs = [392.00, 440.00, 493.88, 587.33]; // G4, A4, B4, D5 (= 1, 2, 3, 5 in G Major)
+let staffDemoTimer = null;
+function highlightStaffIdx(idx, withSound = true) {
+  document.querySelectorAll('.staff-note, .jp-chip').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.idx) === idx);
+  });
+  if (withSound && idx >= 0) playTone(staffFreqs[idx], 0.48, 'piano', 0.26);
+}
+document.querySelectorAll('.staff-note, .jp-chip').forEach((el) => {
+  el.addEventListener('click', () => highlightStaffIdx(Number(el.dataset.idx), true));
+});
+document.getElementById('staffDemoPlay').addEventListener('click', () => {
+  if (staffDemoTimer) { clearTimeout(staffDemoTimer); staffDemoTimer = null; }
+  let i = 0;
+  function step() {
+    if (i >= staffFreqs.length) { highlightStaffIdx(-1, false); return; }
+    highlightStaffIdx(i, true);
+    i++;
+    staffDemoTimer = setTimeout(step, 460);
+  }
+  step();
+});
+
+/* ==================== Card 2：深色按键改音试听 ==================== */
+const darkReadout = document.getElementById('darkNoteVal');
+document.querySelectorAll('.dark-key').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const deg = Number(btn.dataset.deg);
+    document.querySelectorAll('.dark-key').forEach(b => b.classList.toggle('active', b === btn));
+    darkReadout.textContent = String(deg);
+    darkReadout.classList.remove('pop');
+    void darkReadout.offsetWidth;
+    darkReadout.classList.add('pop');
+    setTimeout(() => darkReadout.classList.remove('pop'), 260);
+    playTone(degreeToFreq(deg, 0, 0), 0.45, 'piano', 0.26);
+  });
+});
+
+/* ==================== Card 3：5 大音色真实试听 + 波形动画 ==================== */
+const waveMock = document.getElementById('waveMock');
+const waveBars = Array.from(waveMock.querySelectorAll('i'));
+let instTimer = null, waveInt = null;
+const demoMelody = [1, 3, 5, 6, 5];
+
+document.querySelectorAll('.inst-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const inst = btn.dataset.inst;
+    document.querySelectorAll('.inst-pill').forEach(b => b.classList.toggle('active', b === btn));
+    if (instTimer) clearTimeout(instTimer);
+    if (waveInt) clearInterval(waveInt);
+    waveMock.classList.add('playing');
+    waveInt = setInterval(() => {
+      waveBars.forEach(b => { b.style.height = (20 + Math.random() * 75) + '%'; });
+    }, 140);
+    let i = 0;
+    function nextNote() {
+      if (i >= demoMelody.length) {
+        clearInterval(waveInt);
+        waveMock.classList.remove('playing');
+        return;
+      }
+      playTone(degreeToFreq(demoMelody[i], 0, 0), 0.36, inst, 0.26);
+      i++;
+      instTimer = setTimeout(nextNote, 290);
+    }
+    nextNote();
+  });
+});
+
+/* ==================== 滚动淡入 & 视差 & 逐字点亮 ==================== */
 const io = new IntersectionObserver((entries) => {
   entries.forEach((e) => {
-    if (e.isIntersecting) {
-      e.target.classList.add('in');
-      io.unobserve(e.target);
-    }
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
   });
 }, { threshold: 0.14, rootMargin: '0px 0px -40px 0px' });
 document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
-/* 轻度 Hero 窗口视差 */
 const heroWindow = document.getElementById('heroWindow');
 window.addEventListener('scroll', () => {
   const y = Math.min(window.scrollY, 500);
   heroWindow.style.transform = `translateY(${y * -0.04}px)`;
 }, { passive: true });
 
-/* 逐字点亮（克制版） */
 const statementEl = document.getElementById('statementText');
 const statementCopy = '导入一份五线谱，几秒之间，变成清晰、可编辑、可试听的简谱。没有多余按钮，只有你和音乐。';
 const chars = [];
 for (const ch of statementCopy) {
   const s = document.createElement('span');
-  s.className = 'ch';
-  s.textContent = ch;
-  statementEl.appendChild(s);
-  chars.push(s);
+  s.className = 'ch'; s.textContent = ch;
+  statementEl.appendChild(s); chars.push(s);
 }
 function updateStatement() {
   const sec = document.getElementById('statement');
@@ -1142,7 +1186,7 @@ function updateStatement() {
 window.addEventListener('scroll', updateStatement, { passive: true });
 updateStatement();
 
-/* 真实三色外观切换 */
+/* ==================== 三色外观切换 ==================== */
 const preview = document.getElementById('themePreview');
 const caption = document.getElementById('themeCaption');
 const captions = {
