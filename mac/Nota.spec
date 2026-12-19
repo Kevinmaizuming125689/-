@@ -25,8 +25,9 @@ TRAIN_RUNTIME_FILES = [
 
 datas = [
     ("web", "web"),
-    ("cloud_config.json", "."),
 ]
+if os.path.isfile("cloud_config.json"):
+    datas.append(("cloud_config.json", "."))
 for fname in TRAIN_RUNTIME_FILES:
     fpath = os.path.join("train", fname)
     if os.path.isfile(fpath):
