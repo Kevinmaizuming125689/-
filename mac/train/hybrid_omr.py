@@ -19,6 +19,7 @@ from render_data import CID
 import music_mark_detectors as mmd
 import symbol_verifier_plugin as svp
 import measure_auditor_plugin as maplug
+import omr_v2_plugins as v2p
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -67,6 +68,9 @@ def ensure_homr_weights(use_gpu=False):
         else:
             models.append(_hm.default_config.filepaths.encoder_path)
             models.append(_hm.default_config.filepaths.decoder_path)
+        sr_path = getattr(_hm.default_config.filepaths, "staff_relations_path", None)
+        if sr_path:
+            models.append(sr_path)
         missing = [m for m in models if not os.path.exists(m)]
         if not missing:
             _HOMR_WEIGHTS_READY = True
@@ -429,6 +433,7 @@ def parse_single_part_xml(part_el, staff_override, page_idx, g_meas_start, next_
     cur_bt = 4
     cur_fifths = 0
     cur_clef = "F" if staff_override == 2 else "G"
+    cur_clef_by_staff = {1: "G", 2: "F" if staff_override == 2 else "F"}
     active_beam = {}
 
     for m_idx, m_el in enumerate(part_el.findall("measure")):
@@ -518,11 +523,18 @@ def parse_single_part_xml(part_el, staff_override, page_idx, g_meas_start, next_
                         cur_beats, cur_bt = 4, 4
                         mm["Beats"], mm["BeatType"], mm["HasTimeChange"] = 4, 4, True
                 for c_el in ch.findall("clef"):
-                    if c_el.get("number") in (None, "", "1"):
-                        s_el = c_el.find("sign")
-                        if s_el is not None and s_el.text:
-                            cur_clef = s_el.text.strip().upper()
+                    c_num_raw = c_el.get("number")
+                    c_st = 2 if (c_num_raw == "2" or staff_override == 2) else 1
+                    s_el = c_el.find("sign")
+                    if s_el is not None and s_el.text:
+                        new_clef = s_el.text.strip().upper()
+                        cur_clef_by_staff[c_st] = new_clef
+                        if c_st == 1 or staff_override == 2:
+                            cur_clef = new_clef
                             mm["Clef"] = cur_clef
+                        if c_st == 2:
+                            mm["LeftClef"] = new_clef
+                        mm["HasClefChange"] = True
             elif tag == "direction":
                 st_num = staff_override if staff_override > 0 else 1
                 st_e = ch.find("staff")
@@ -616,7 +628,25 @@ def parse_single_part_xml(part_el, staff_override, page_idx, g_meas_start, next_
                     p_el = ch.find("pitch")
                     if p_el is not None:
                         step = (p_el.findtext("step") or "").strip().upper()
-                        alter = int(float(p_el.findtext("alter") or "0"))
+                        raw_alter = p_el.findtext("alter")
+                        acc_txt = (ch.findtext("accidental") or "").strip().lower()
+                        if raw_alter is not None and raw_alter.strip() != "":
+                            alter = int(float(raw_alter))
+                        elif acc_txt in ("double-sharp", "sharp-sharp", "x"):
+                            alter = 2
+                        elif acc_txt in ("flat-flat", "double-flat"):
+                            alter = -2
+                        elif acc_txt == "sharp":
+                            alter = 1
+                        elif acc_txt == "flat":
+                            alter = -1
+                        else:
+                            alter = 0
+                        # Cross-check: explicit double-sharp accidental overrides missing/wrong alter=0
+                        if alter == 0 and acc_txt in ("double-sharp", "sharp-sharp", "x"):
+                            alter = 2
+                        elif alter == 0 and acc_txt in ("flat-flat", "double-flat"):
+                            alter = -2
                         octave = int(p_el.findtext("octave") or "4")
                         if step in STEP_TO_SEMI:
                             midi = (octave + 1) * 12 + STEP_TO_SEMI[step] + alter
@@ -812,11 +842,14 @@ def run_zoomed_measure_tta(gray, raw_st, rx1, rx2, model, prev_sys_bot=None, nex
     blur = cv2.GaussianBlur(crop, (0, 0), 1.0)
     sharp = cv2.addWeighted(crop, 1.35, blur, -0.35, 0)
 
-    # 2-scale Test-Time Augmentation (1.00x and 1.06x) averaged back to NORM_SS = 10.0
+    # Fast single-scale on CPU (2x faster with Batch=16 U-Net), 2-scale TTA when GPU is available
     res1, p1, sc1 = run_unet_tiled(sharp, model, d_raw, tile=256, stride=192)
-    _, p2_raw, _ = run_unet_tiled(sharp, model, d_raw * 0.94, tile=256, stride=192)
-    p2 = np.stack([cv2.resize(p2_raw[c], (p1.shape[2], p1.shape[1]), interpolation=cv2.INTER_LINEAR) for c in range(NCLS)], axis=0)
-    probs = 0.55 * p1 + 0.45 * p2
+    if torch.cuda.is_available():
+        _, p2_raw, _ = run_unet_tiled(sharp, model, d_raw * 0.94, tile=256, stride=192)
+        p2 = np.stack([cv2.resize(p2_raw[c], (p1.shape[2], p1.shape[1]), interpolation=cv2.INTER_LINEAR) for c in range(NCLS)], axis=0)
+        probs = 0.55 * p1 + 0.45 * p2
+    else:
+        probs = p1
 
     local_st = {
         "lines": [(ly - y0) * sc1 for ly in raw_st["lines"]],
@@ -830,34 +863,14 @@ def run_zoomed_measure_tta(gray, raw_st, rx1, rx2, model, prev_sys_bot=None, nex
 
 def _retry_single_measure_with_homr(homr_exe, work_dir, raw_gray, top_raw, rx1, rx2, mm, next_id, staff_num=1):
     """When homr dropped all notes in a measure (returning rest-only) while zoomed U-Net detects real noteheads,
-    stitch the system's left clef+key strip with this single zoomed measure at d=13.5px and re-run TrOMR in-process!
+    use V2 Overlap Padding (15-25px) + Virtual Header Prepending (clef+key strip) at d=14.0px and re-run TrOMR!
     """
     if not work_dir or raw_gray is None:
         return None, next_id
     try:
-        gh, gw = raw_gray.shape
-        d = float(top_raw["d"])
-        y0 = max(0, int(round(top_raw["lines"][0] - d * 5.0)))
-        y1 = min(gh, int(round(top_raw["lines"][4] + d * 5.2)))
-        lx0 = max(0, int(top_raw["left_x"]) - int(round(d * 1.2)))
-        lx1 = min(gw, int(top_raw["left_x"]) + int(round(d * 4.8)))
-        mx0 = max(0, int(rx1) - int(round(d * 0.5)))
-        mx1 = min(gw, int(rx2) + int(round(d * 0.5)))
-        if mx1 - mx0 < int(d * 2.0) or y1 - y0 < int(d * 4.0):
+        padded, _ = v2p.build_padded_measure_with_header(raw_gray, top_raw, rx1, rx2, target_d=14.0)
+        if padded is None:
             return None, next_id
-
-        # If this is already the first bar of the system, crop directly; otherwise prepend clef+key strip
-        if mx0 <= lx1 + int(d * 1.0):
-            crop = raw_gray[y0:y1, lx0:mx1]
-        else:
-            clef_strip = raw_gray[y0:y1, lx0:lx1]
-            meas_strip = raw_gray[y0:y1, mx0:mx1]
-            crop = np.concatenate([clef_strip, meas_strip], axis=1)
-
-        sc = max(0.5, min(2.8, 13.5 / max(4.0, d)))
-        interp = cv2.INTER_AREA if sc < 1.0 else cv2.INTER_CUBIC
-        zoomed = cv2.resize(crop, (max(32, int(round(crop.shape[1] * sc))), max(32, int(round(crop.shape[0] * sc)))), interpolation=interp)
-        padded = cv2.copyMakeBorder(zoomed, 44, 44, 40, 40, cv2.BORDER_CONSTANT, value=255)
         img_p = os.path.join(work_dir, f"retry_m{mm['Index']}_s{staff_num}.png")
         cv2.imwrite(img_p, padded)
         run_homr_image(img_p, homr_exe=homr_exe, work_dir=work_dir, timeout=90)
@@ -870,6 +883,7 @@ def _retry_single_measure_with_homr(homr_exe, work_dir, raw_gray, top_raw, rx1, 
                     if staff_num != 1:
                         for ev in rm["Events"]:
                             ev["Staff"] = staff_num
+                    mm["RepairStatus"] = "repaired_by_plugin"
                     return rm["Events"], next_id
     except Exception:
         pass
@@ -1370,67 +1384,28 @@ def validate_meter_and_rests(score):
                         if m["Beats"] == 4 and m["BeatType"] == 4:
                             m["Beats"], m["BeatType"] = inferred
 
-        # 2. Propagate active meter across systems:
-        #    (a) when a later system defaulted to 4/4 without a real meter change;
-        #    (b) NEVER flip between equal-duration meters (e.g. 6/8 -> 3/4, or 2/2 -> 4/4) unless visually confirmed!
+        # 2. STRICT READ-ONLY GLOBAL TIME SIGNATURE LOCK (Fixes phantom 5/8, 3/4, 15/16, 21/16, 13/16, etc.):
+        #    Only update the active meter when the measure has a VISUALLY confirmed standard musical time signature.
+        #    Never let note-duration mismatches or unconfirmed homr guesses alter the global time signature!
+        _STD_METERS = {(2, 4), (3, 4), (4, 4), (5, 4), (6, 4), (2, 2), (3, 2), (3, 8), (6, 8), (9, 8), (12, 8)}
         active_b, active_bt = measures[0]["Beats"], measures[0]["BeatType"]
+        if (active_b, active_bt) not in _STD_METERS:
+            active_b, active_bt = 4, 4
+            measures[0]["Beats"], measures[0]["BeatType"] = active_b, active_bt
         for i in range(1, len(measures)):
             m = measures[i]
             mb, mbt = m["Beats"], m["BeatType"]
-            prev_target = active_b * (4.0 / max(1, active_bt))
-            cur_target = mb * (4.0 / max(1, mbt))
-            if (mb, mbt) != (active_b, active_bt) and abs(cur_target - prev_target) < 0.05 and not m.get("_VisualTimeConfirmed"):
-                # Equal quarter-note total (e.g. 6/8 vs 3/4, or 2/2 vs 4/4) with NO confirmed visual time sig -> keep active!
+            if m.get("_VisualTimeConfirmed") and (mb, mbt) in _STD_METERS:
+                active_b, active_bt = mb, mbt
+            else:
                 m["Beats"], m["BeatType"] = active_b, active_bt
-            elif (active_b, active_bt) == (6, 8) and (mb, mbt) == (2, 4) and not m.get("_VisualTimeConfirmed"):
-                # Never let homr silently drift a 6/8 piece to 2/4 on dense 32nd-note systems without visual time sig!
-                m["Beats"], m["BeatType"] = 6, 8
-            elif mb == 4 and mbt == 4 and (active_b != 4 or active_bt != 4):
-                s1_all = [e for e in m["Events"] if e["Staff"] == 1 and not e["IsChord"] and not e["IsGrace"]]
-                pv = s1_all[0]["Voice"] if s1_all else "1"
-                s1_tot = sum(e["DurationBeats"] for e in s1_all if e["Voice"] == pv)
-                if abs(s1_tot - prev_target) < abs(s1_tot - 4.0) + 0.15:
-                    m["Beats"], m["BeatType"] = active_b, active_bt
-            active_b, active_bt = m["Beats"], m["BeatType"]
+                m["HasTimeChange"] = False
 
-        # 2a. Multi-bar rhythmic meter-change recovery (e.g. 2/2 -> 3/2 (6.0 beats) or 4/4 -> 5/4 (5.0 beats) or 4/4 -> 3/4/2/4)
-        #     when homr dropped a mid-score time signature on consecutive clean bars!
-        for i in range(len(measures)):
-            m = measures[i]
-            s1_all = [e for e in m["Events"] if e["Staff"] == 1 and not e["IsChord"] and not e["IsGrace"]]
-            if not s1_all or not any(not e["IsRest"] and e["Midi"] >= 0 for e in s1_all):
-                continue
-            pv = s1_all[0]["Voice"]
-            tot_i = sum(e["DurationBeats"] for e in s1_all if e["Voice"] == pv)
-            cur_t = m["Beats"] * (4.0 / max(1, m["BeatType"]))
-            if abs(tot_i - cur_t) >= 0.85:
-                # Check if at least 2 consecutive bars share this exact new beat sum (or single clean 2/4 bar at end)
-                run_match = 1
-                if i + 1 < len(measures):
-                    s1_n = [e for e in measures[i + 1]["Events"] if e["Staff"] == 1 and not e["IsChord"] and not e["IsGrace"]]
-                    if s1_n:
-                        pv_n = s1_n[0]["Voice"]
-                        tot_n = sum(e["DurationBeats"] for e in s1_n if e["Voice"] == pv_n)
-                        if abs(tot_n - tot_i) < 0.12:
-                            run_match += 1
-                # Never falsely flip a compound 6/8 piece to 2/4 on dense 32nd-note runs without visual confirmation!
-                if m["Beats"] == 6 and m["BeatType"] == 8 and abs(tot_i - 2.0) < 0.15 and not m.get("_VisualTimeConfirmed"):
-                    continue
-                if run_match >= 2 or (i > 0 and abs(tot_i - 2.0) < 0.08 and m["Beats"] == 4):
-                    if abs(tot_i - 6.0) < 0.12:
-                        m["Beats"], m["BeatType"] = 3, 2
-                    elif abs(tot_i - 5.0) < 0.12:
-                        m["Beats"], m["BeatType"] = 5, 4
-                    elif abs(tot_i - 3.0) < 0.12:
-                        m["Beats"], m["BeatType"] = (6, 8) if (measures[0]["Beats"] == 6 and measures[0]["BeatType"] == 8) else (3, 4)
-                    elif abs(tot_i - 2.0) < 0.12:
-                        m["Beats"], m["BeatType"] = 2, 4
-
-        # 2b. Bidirectional meter-change alignment (fixes BOTH 1-bar-late AND 1-bar-early meter changes!):
+        # 2b. Bidirectional meter-change alignment ONLY for visually confirmed changes:
         for i in range(1, len(measures)):
             nb, nbt = measures[i]["Beats"], measures[i]["BeatType"]
             ob, obt = measures[i - 1]["Beats"], measures[i - 1]["BeatType"]
-            if (nb, nbt) != (ob, obt):
+            if (nb, nbt) != (ob, obt) and measures[i].get("_VisualTimeConfirmed"):
                 new_t = nb * (4.0 / max(1, nbt))
                 old_t = ob * (4.0 / max(1, obt))
                 # Case A (1 bar too early): bar i still has real notes matching OLD meter (e.g. 4.0 beats) while bar i+1 matches NEW meter (3.0 beats) -> push change forward to i+1!
@@ -1692,9 +1667,10 @@ def _run_homr_on_system(homr_exe, work_dir, p_idx, s_i, sys_st, gray, gray_dark,
     # automatically runs extra verification passes at d=14.5px and d=12.0px (darkened) and picks the cleanest result!
     passes = [
         (13.0, False, "d13"),
-        (14.5, False, "d145"),
         (12.5, True, "d125_dk"),
     ]
+    if torch.cuda.is_available():
+        passes.insert(1, (14.5, False, "d145"))
     best = None
     best_sc = -1e18
 
@@ -1728,9 +1704,9 @@ def _run_homr_on_system(homr_exe, work_dir, p_idx, s_i, sys_st, gray, gray_dark,
             best_sc = cand_sc
             best = (sys_meas, st_cnt, nid_out)
 
-        # If primary pass already passed every single measure with exact beat totals & full staves, no need to retry
+        # If primary pass already passed nearly every measure with valid beats & full staves, no need to re-run
         perfect_target = 50.0 + len(sys_meas) * expected_staves * 10.0
-        if len(sys_meas) >= 1 and cand_sc >= perfect_target - 1.0:
+        if len(sys_meas) >= 1 and cand_sc >= perfect_target - 12.0:
             break
 
     return best
@@ -1751,7 +1727,13 @@ def _get_cached_unet():
     return _UNET_CACHE
 
 
-def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None):
+def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None, stats_cb=None):
+    import time as _time
+    _t0 = _time.perf_counter()
+    _t_pre = 0.0
+    _t_omr = 0.0
+    _t_unet = 0.0
+
     def _emit(msg):
         try:
             print(msg, flush=True)
@@ -1762,6 +1744,14 @@ def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None):
                 progress_cb(msg)
             except Exception:
                 pass
+
+    def _emit_stats(**kw):
+        if stats_cb:
+            try:
+                stats_cb(kw)
+            except Exception:
+                pass
+
     if isinstance(input_paths, str):
         input_paths = [input_paths]
     homr_exe = find_homr_exe()
@@ -1774,10 +1764,12 @@ def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None):
     grays = []
     for ip in input_paths:
         grays.extend(load_pages_clean_gray(ip))
+    n_pages = max(1, len(grays))
+    _emit_stats(totalPages=n_pages, curPage=1, completedPages=0, curSys=0, totalSys=0, pageFrac=0.02, phase="load")
     title = os.path.splitext(os.path.basename(input_paths[0]))[0]
     score = {
         "Title": title, "Subtitle": "", "Composer": "", "Instrument": "",
-        "TempoText": "", "TempoBpm": 0.0, "Software": "HybridOMR (TrOMR + U-Net v5.0)",
+        "TempoText": "", "TempoBpm": 0.0, "Software": "HybridOMR V2 (TrOMR + U-Net + deskew + music21)",
         "Parts": [],
     }
     part = {"Id": "P1", "Name": "Part 1", "StavesCount": 1, "Measures": []}
@@ -1791,29 +1783,34 @@ def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None):
         for p_idx, gray in enumerate(grays):
             if cancel_cb and cancel_cb():
                 raise RuntimeError("cancelled")
-            gray, skew_deg = deskew_gray_if_needed(gray)
+            _tp0 = _time.perf_counter()
+            gray, skew_deg = v2p.deskew_image_v2(gray, fallback_fn=deskew_gray_if_needed)
             if abs(skew_deg) >= 0.22:
-                _emit(f"HybridOMR: page {p_idx + 1} auto-deskewed by {skew_deg:+.2f} deg")
+                _emit(f"HybridOMR V2: page {p_idx + 1} auto-deskewed by {skew_deg:+.2f} deg")
             gray_dark = darken_light_staff_ink(gray)
             raw_staves, _ = detect_staves_raw(gray_dark)
             systems = group_into_systems(gray_dark, raw_staves) if raw_staves else []
+            _t_pre += _time.perf_counter() - _tp0
 
             page_measures = []
             sys_meas_counts = []
             if len(systems) >= 1:
-                _emit(f"HybridOMR: page {p_idx + 1}/{len(grays)} -> detected {len(systems)} system(s), running per-system normalized TrOMR...")
+                n_sys = len(systems)
+                _emit(f"HybridOMR: page {p_idx + 1}/{n_pages} -> detected {n_sys} system(s), running per-system normalized TrOMR...")
+                _emit_stats(totalPages=n_pages, curPage=p_idx + 1, completedPages=p_idx, curSys=0, totalSys=n_sys, pageFrac=0.05, phase="omr")
                 for s_i, sys_st in enumerate(systems):
                     if cancel_cb and cancel_cb():
                         raise RuntimeError("cancelled")
+                    _ts0 = _time.perf_counter()
                     prev_bot = systems[s_i - 1][-1]["lines"][4] if s_i > 0 else None
-                    next_top = systems[s_i + 1][0]["lines"][0] if s_i + 1 < len(systems) else None
+                    next_top = systems[s_i + 1][0]["lines"][0] if s_i + 1 < n_sys else None
                     res = _run_homr_on_system(
                         homr_exe, work_dir, p_idx, s_i, sys_st, gray, gray_dark,
                         len(part["Measures"]) + len(page_measures), next_id,
                         prev_sys_bot=prev_bot, next_sys_top=next_top)
+                    _t_omr += _time.perf_counter() - _ts0
                     if res is not None:
                         sys_meas, st_cnt, next_id = res
-                        # Start each system on a new row, flowing seamlessly below previous page (no forced page break!)
                         if (s_i > 0 or p_idx > 0) and sys_meas:
                             sys_meas[0]["NewSystem"] = True
                             sys_meas[0]["NewPage"] = False
@@ -1824,11 +1821,21 @@ def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None):
                     else:
                         print(f"homr skipped sys {s_i + 1}", flush=True)
                         sys_meas_counts.append(0)
+                    # Real per-system progress inside this page's 100/N slice (0.05 -> 0.82)
+                    _emit(f"正在识别第 {p_idx + 1}/{n_pages} 页（第 {s_i + 1}/{n_sys} 行谱表）...")
+                    _emit_stats(
+                        totalPages=n_pages, curPage=p_idx + 1, completedPages=p_idx,
+                        curSys=s_i + 1, totalSys=n_sys,
+                        pageFrac=0.05 + 0.77 * ((s_i + 1) / float(n_sys)),
+                        phase="omr",
+                    )
             else:
-                # Fallback to whole-page in-process homr if no systems detected
+                _emit_stats(totalPages=n_pages, curPage=p_idx + 1, completedPages=p_idx, curSys=0, totalSys=1, pageFrac=0.10, phase="omr")
+                _ts0 = _time.perf_counter()
                 img_path = os.path.join(work_dir, f"page_{p_idx + 1}.png")
                 cv2.imwrite(img_path, gray)
-                run_homr_image(img_path, homr_exe=homr_exe, work_dir=work_dir, timeout=60)
+                run_homr_image(img_path, homr_exe=homr_exe, work_dir=work_dir, timeout=180)
+                _t_omr += _time.perf_counter() - _ts0
                 xml_path = os.path.join(work_dir, f"page_{p_idx + 1}.musicxml")
                 if os.path.exists(xml_path):
                     page_measures, st_cnt, next_id = parse_musicxml_to_measures(
@@ -1838,32 +1845,43 @@ def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None):
                         page_measures[0]["NewPage"] = False
                     if st_cnt > part["StavesCount"]:
                         part["StavesCount"] = st_cnt
+                _emit_stats(totalPages=n_pages, curPage=p_idx + 1, completedPages=p_idx, curSys=1, totalSys=1, pageFrac=0.82, phase="omr")
 
             # Pre-inherit active meter from previous page BEFORE zoomed auditing so MeasureAuditor targets exact beats!
             if part["Measures"] and page_measures:
                 prev_b = part["Measures"][-1].get("Beats", 4)
                 prev_bt = part["Measures"][-1].get("BeatType", 4)
                 for pm_i in page_measures:
-                    if not pm_i.get("_VisualTimeConfirmed") and (pm_i.get("Beats"), pm_i.get("BeatType")) in ((4, 4), (3, 4), (2, 4)):
-                        if (prev_b, prev_bt) == (6, 8) or (pm_i.get("Beats") == 4 and pm_i.get("BeatType") == 4):
-                            pm_i["Beats"], pm_i["BeatType"] = prev_b, prev_bt
+                    if not pm_i.get("_VisualTimeConfirmed"):
+                        pm_i["Beats"], pm_i["BeatType"] = prev_b, prev_bt
 
             if unet_model is not None and page_measures:
-                print(f"HybridOMR: running per-measure 2x zoomed TTA + geometric mark verification on page {p_idx + 1}/{len(grays)}...", flush=True)
+                _tu0 = _time.perf_counter()
+                _emit(f"HybridOMR: running per-measure 2x zoomed TTA + geometric mark verification on page {p_idx + 1}/{n_pages}...")
+                _emit_stats(totalPages=n_pages, curPage=p_idx + 1, completedPages=p_idx, curSys=len(systems), totalSys=max(1, len(systems)), pageFrac=0.85, phase="unet")
                 enrich_page_with_unet(
                     gray_dark, page_measures, unet_model, page_idx=p_idx,
                     sys_meas_counts=sys_meas_counts if sys_meas_counts else None,
                     homr_exe=homr_exe, work_dir=work_dir, raw_gray=gray)
+                _t_unet += _time.perf_counter() - _tu0
 
             part["Measures"].extend(page_measures)
+            # Page p_idx + 1 is 100% DONE -> exact (p_idx + 1) * (100 / N)%!
+            _emit_stats(totalPages=n_pages, curPage=p_idx + 1, completedPages=p_idx + 1, curSys=len(systems), totalSys=max(1, len(systems)), pageFrac=1.0, phase="page_done")
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
 
     if not part["Measures"]:
         raise RuntimeError("HybridOMR produced 0 measures")
 
+    _tv0 = _time.perf_counter()
     score["Parts"].append(part)
     validate_meter_and_rests(score)
+    v2_stats = v2p.GlobalTheoryStateMachine().process_score(score)
+    _t_val = _time.perf_counter() - _tv0
+    _t_tot = _time.perf_counter() - _t0
+    _emit(f"HybridOMR V2 TheoryStateMachine: {v2_stats['valid']}/{v2_stats['total']} bars valid, {v2_stats['repaired']} repaired, {v2_stats['ties_healed']} ties healed")
+    print(f"[OMR Profile] total={_t_tot:.2f}s | pre={_t_pre:.2f}s | omr={_t_omr:.2f}s | unet+ocr+audit={_t_unet:.2f}s | theory={_t_val:.3f}s", flush=True)
     return score
 
 

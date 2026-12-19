@@ -543,9 +543,10 @@ def audit_and_fix_measure_rhythms(
 
             fifths = int(mm.get("KeyFifths", 0))
             lx0 = max(0, int(top_raw["left_x"]) - int(round(d_s * 1.4)))
-            lx1 = min(gw, int(top_raw["left_x"]) + int(round(d_s * (4.2 + 0.85 * abs(fifths)))))
-            mx0 = max(0, int(rx1) - int(round(d_s * 0.55)))
-            mx1 = min(gw, int(rx2) + int(round(d_s * 0.55)))
+            lx1 = min(gw, int(top_raw["left_x"]) + int(round(d_s * (4.4 + 0.85 * abs(fifths)))))
+            pad_x = max(15, min(25, int(round(d_s * 1.45))))
+            mx0 = max(0, int(rx1) - pad_x)
+            mx1 = min(gw, int(rx2) + pad_x)
             if mx1 - mx0 < int(d_s * 2.2) or y1 - y0 < int(d_s * 4.0):
                 continue
 
@@ -580,7 +581,7 @@ def audit_and_fix_measure_rhythms(
                     else:
                         subprocess.run(
                             [homr_exe, "--no-title", img_p],
-                            cwd=work_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=35,
+                            cwd=work_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90,
                             creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
                         )
                 except Exception:
@@ -616,6 +617,7 @@ def audit_and_fix_measure_rhythms(
                             e["Dynamic"] = orig_dyn
                             break
                 mm["Events"] = best_evs
+                mm["RepairStatus"] = "repaired_by_plugin"
                 fixed_count += 1
                 print(
                     f"MeasureAuditor: M{mm['Index'] + 1} rhythm fixed ({old_tot:.2f} -> {best_tot:.2f} / {target:.2f} beats)",

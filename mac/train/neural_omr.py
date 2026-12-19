@@ -324,13 +324,16 @@ def run_unet_tiled(gray, model, d_raw, tile=256, stride=192):
     if not xs or xs[-1] != nw - tile:
         xs.append(max(0, nw - tile))
 
+    coords = [(y0, x0) for y0 in ys for x0 in xs]
+    batch_size = 16
     with torch.no_grad():
-        for y0 in ys:
-            for x0 in xs:
-                patch = inp[y0:y0 + tile, x0:x0 + tile]
-                t = torch.from_numpy(patch[None, None, :, :])
-                p = F.softmax(model(t)[0], dim=0).numpy()
-                prob_sum[:, y0:y0 + tile, x0:x0 + tile] += p
+        for bi in range(0, len(coords), batch_size):
+            chunk = coords[bi:bi + batch_size]
+            batch_np = np.stack([inp[y0:y0 + tile, x0:x0 + tile] for (y0, x0) in chunk], axis=0)[:, None, :, :]
+            t = torch.from_numpy(batch_np)
+            probs_b = F.softmax(model(t), dim=1).numpy()
+            for idx_c, (y0, x0) in enumerate(chunk):
+                prob_sum[:, y0:y0 + tile, x0:x0 + tile] += probs_b[idx_c]
                 weight_sum[y0:y0 + tile, x0:x0 + tile] += 1.0
 
     prob_sum /= np.maximum(1.0, weight_sum)[None, :, :]
@@ -438,10 +441,17 @@ def detect_barlines(resized, probs, st):
     d = st["d"]
 
     col_bar = np.zeros(w, dtype=bool)
+    top_l = int(round(st["lines"][0]))
+    bot_l = int(round(st["lines"][4]))
+    top_band_0, top_band_1 = max(0, top_l - 2), min(h, top_l + 3)
+    bot_band_0, bot_band_1 = max(0, bot_l - 2), min(h, bot_l + 3)
     for x in range(st["left_x"], st["right_x"] + 1):
         col = ink[y0:y1 + 1, x]
         cov = col.mean()
         if cov >= 0.96:
+            # Rule 1: barline MUST strictly touch both top and bottom staff-line boundaries (±2px)
+            if not ink[top_band_0:top_band_1, x].any() or not ink[bot_band_0:bot_band_1, x].any():
+                continue
             # Verify no big white gap (distinguishes true barlines from note stems!)
             max_gap, cur_g = 0, 0
             for v in col:
@@ -489,7 +499,12 @@ def detect_barlines(resized, probs, st):
                 kind = "double"
         else:
             i += 1
-        bars.append({"x1": x1, "x2": x2, "cx": (x1 + x2) // 2, "kind": kind})
+        # Rule 2: reject spurious closely-spaced vertical stems/lines within minimum measure width
+        min_bar_gap = max(d * 3.0, 22.0)
+        cx_new = (x1 + x2) // 2
+        if bars and kind == "normal" and (cx_new - bars[-1]["cx"]) < min_bar_gap:
+            continue
+        bars.append({"x1": x1, "x2": x2, "cx": cx_new, "kind": kind})
     return bars
 
 
@@ -498,13 +513,13 @@ def align_system_bounds(sys_staves):
     d = top["d"]
     xs = []
     for b in top["bars"]:
-        if not xs or b["cx"] - xs[-1] > d * 2.2:
+        if not xs or b["cx"] - xs[-1] > max(d * 3.0, 22.0):
             xs.append(b["cx"])
     if not xs or xs[0] - top["left_x"] > d * 5.0:
         xs.insert(0, top["left_x"])
     if top["right_x"] - xs[-1] > d * 3.5:
         xs.append(top["right_x"])
-    return [(xs[i], xs[i + 1]) for i in range(len(xs) - 1) if xs[i + 1] - xs[i] >= d * 2.0]
+    return [(xs[i], xs[i + 1]) for i in range(len(xs) - 1) if xs[i + 1] - xs[i] >= max(d * 3.0, 22.0)]
 
 
 def detect_header(probs, st, m0_right, is_first_sys, staff_idx, total_staves, active_fifths, active_beats, active_bt):
