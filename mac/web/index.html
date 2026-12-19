@@ -2561,7 +2561,7 @@
         </label>
         <label class="ctrl"><span>每行小节</span>
           <select id="optMeasuresPerLine">
-            <option value="0">原谱换行</option>
+            <option value="0">跟随原谱</option>
             <option value="1">1 小节</option>
             <option value="2">2 小节</option>
             <option value="3">3 小节</option>
@@ -3356,8 +3356,7 @@
 
 <!-- Feature 25: Multi-Format Export Popover -->
 <div class="export-pop" id="exportMenuPop" role="menu">
-  <button type="button" class="export-pop-item" data-exp="pdf-portrait"><span>📄 导出 PDF（A4 竖版）</span><small>.pdf</small></button>
-  <button type="button" class="export-pop-item" data-exp="pdf-landscape"><span>📄 导出 PDF（A4 横版）</span><small>.pdf</small></button>
+  <button type="button" class="export-pop-item" data-exp="pdf-portrait"><span>📄 导出 PDF</span><small>.pdf</small></button>
   <button type="button" class="export-pop-item" data-exp="musicxml"><span>🎼 导出 MusicXML</span><small>.musicxml</small></button>
   <button type="button" class="export-pop-item" data-exp="midi"><span>🎹 导出标准 MIDI</span><small>.mid</small></button>
   <button type="button" class="export-pop-item" data-exp="png"><span>🖼️ 导出高清长图</span><small>.png</small></button>
@@ -3502,9 +3501,17 @@
       if (diff > 6) diff -= 12;
       if (diff < -6) diff += 12;
       let acc = "";
-      if (diff === 1) acc = "#"; else if (diff === -1) acc = "b";
-      else if (diff === 2) acc = "x"; else if (diff === -2) acc = "bb";
+      if (diff === 1) acc = "#";
+      else if (diff === -1) acc = "b";
+      else if (diff === 2) acc = "x";
+      else if (diff === -2) acc = "bb";
       else if (diff !== 0) acc = diff > 0 ? "#" : "b";
+      // Double-sharp consistency in sharp keys (e.g. 1=B, F## / MIDI 79 -> ALWAYS #5, never b5/b2)
+      if ((ev.Alter || 0) >= 2 && acc !== "#" && acc !== "x") {
+        acc = "#";
+      } else if ((ev.Alter || 0) <= -2 && acc !== "b" && acc !== "bb") {
+        acc = "b";
+      }
       const diatonicSteps = (ev.Octave * 7 + letter) - (tonicOctave * 7 + key.letter);
       return { degree, acc, oct: Math.floor(diatonicSteps / 7) + octaveShift, midi: effMidi + (octaveShift || 0) * 12 };
     } else {
@@ -3513,7 +3520,7 @@
       const pc = ((diff % 12) + 12) % 12;
       const preferFlat = (key && key.name && (key.name.startsWith("b") || key.name === "F"));
       const pcDeg = preferFlat ? [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7] : [1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7];
-      const pcAcc = preferFlat ? ["", "b", "", "b", "", "", "b", "", "b", "", "b", ""] : ["", "#", "", "b", "", "", "#", "", "#", "", "b", ""];
+      const pcAcc = preferFlat ? ["", "b", "", "b", "", "", "b", "", "b", "", "b", ""] : ["", "#", "", "#", "", "", "#", "", "#", "", "b", ""];
       return { degree: pcDeg[pc], acc: pcAcc[pc], oct, midi: effMidi + (octaveShift || 0) * 12 };
     }
   }
@@ -3692,11 +3699,30 @@
     el("footerRight").textContent = "共 " + rawMeasures.length + " 小节";
 
     // Partition displayItems into lines
+    // Strictly respect user's manual measuresPerLine; only isolate extreme 24+ slot cadenza bars so notes never collide.
     const lines = [];
     let curLine = [];
+    const isGrandStaff = (opts.staffMode === "all" && (mainPart.StavesCount || 1) >= 2);
+    const getMeasureSlots = (it) => {
+      if (it.isMultiRest) return 4;
+      const evs = (it.meas && it.meas.Events) ? it.meas.Events : [];
+      const slots = new Set();
+      for (let ei = 0; ei < evs.length; ei++) {
+        const e = evs[ei];
+        if (!e.IsChord && !e.IsGrace) slots.add(String(e.Staff || 1) + ":" + Number(e.StartBeat || 0).toFixed(3));
+      }
+      return Math.max(1, Math.round(slots.size / (isGrandStaff ? 2 : 1)));
+    };
     for (let i = 0; i < displayItems.length; i++) {
       const it = displayItems[i];
       const m = it.isMultiRest ? it.firstMeas : it.meas;
+      const nSlots = getMeasureSlots(it);
+      // Extreme cadenza measure (24+ note slots in a single bar, e.g. dense 32nd-note runs) gets its own line
+      if (nSlots >= 24 && opts.measuresPerLine !== 1) {
+        if (curLine.length > 0) { lines.push(curLine); curLine = []; }
+        lines.push([it]);
+        continue;
+      }
       if (opts.measuresPerLine === 0) {
         if (i > 0 && (m.NewSystem || m.NewPage) && curLine.length > 0) { lines.push(curLine); curLine = []; }
         curLine.push(it);
@@ -7028,7 +7054,11 @@
     const mplSel = el("optMeasuresPerLine");
     if (mplSel) {
       const unit = isEn ? " bars" : isJa ? " 小節" : isTw ? " 小節" : " 小节";
-      Array.from(mplSel.options).forEach(o => { if (/^\d+$/.test(o.value)) o.textContent = o.value + unit; });
+      const origTxt = isEn ? "Follow Original" : isJa ? "原譜どおり" : isTw ? "跟隨原譜" : "跟随原谱";
+      Array.from(mplSel.options).forEach(o => {
+        if (o.value === "0") o.textContent = origTxt;
+        else if (/^\d+$/.test(o.value)) o.textContent = o.value + unit;
+      });
     }
     const esH = document.querySelector("#emptyState h3"); if (esH) esH.textContent = dict["ui.emptyTitle"];
     const esP = document.querySelector("#emptyState p"); if (esP) esP.textContent = dict["ui.emptySub"];
@@ -7752,8 +7782,8 @@
   if (btnCollapse) btnCollapse.addEventListener("click", (e) => { e.stopPropagation(); setSidebarCollapsed(!isSidebarCollapsed); });
   if (btnExpand) btnExpand.addEventListener("click", (e) => { e.stopPropagation(); setSidebarCollapsed(false); });
 
-  // Exact 100/n Per-Page Progress & Accurate ETA Predictor (synced to BOTH sidebar bar AND collapsed circular FAB)
-  let progTimer = null, progStartMs = 0, progPct = 0, progTotalPages = 1, progCurPage = 1, progStageFloor = 0, progStageCeil = 18;
+  // Exact 100/N Per-Page Progress & Real Reference-Based ETA (driven strictly by backend system/page completions!)
+  let progTimer = null, progStartMs = 0, progPct = 0, progTotalPages = 1, progCurPage = 1, progEtaSec = null, progLastEtaSyncMs = 0;
   function fmtSec(sec) {
     sec = Math.max(0, Math.round(sec));
     if (sec < 60) return sec + "s";
@@ -7763,25 +7793,22 @@
   function renderProgressVisuals(isDone, isErr) {
     const pctInt = Math.max(0, Math.min(100, Math.round(progPct)));
     const elapsed = (Date.now() - progStartMs) / 1000.0;
-    let remainStr = "预计剩余 --";
-    let fabEtaStr = "计算中...";
+    let remainStr = "正在估算时间...";
+    let fabEtaStr = "识别中...";
     if (isDone) {
       remainStr = "总耗时 " + fmtSec(elapsed);
       fabEtaStr = "完成";
     } else if (isErr) {
       remainStr = "已中断";
       fabEtaStr = "失败";
-    } else if (pctInt >= 98) {
+    } else if (pctInt >= 99) {
       remainStr = "即将完成...";
       fabEtaStr = "即将完成";
-    } else if (pctInt >= 4 && elapsed >= 1.5) {
-      const estTotal = elapsed / (pctInt / 100.0);
-      const rem = Math.max(1, Math.min(1800, estTotal - elapsed));
-      remainStr = "预计剩余约 " + fmtSec(rem);
-      fabEtaStr = "约 " + fmtSec(rem);
-    } else {
-      remainStr = "正在估算时间...";
-      fabEtaStr = "识别中...";
+    } else if (progEtaSec !== null && isFinite(progEtaSec)) {
+      const sinceSync = (Date.now() - progLastEtaSyncMs) / 1000.0;
+      const liveRem = Math.max(1, progEtaSec - sinceSync);
+      remainStr = "预计剩余约 " + fmtSec(liveRem);
+      fabEtaStr = "约 " + fmtSec(liveRem);
     }
     const pf = el("progressFill"), sp = el("statusPct"), se = el("statusElapsed"), sr = el("statusRemain");
     if (pf) pf.style.width = pctInt + "%";
@@ -7801,55 +7828,34 @@
     progStartMs = Date.now();
     progTotalPages = Math.max(1, fileCount || 1);
     progCurPage = 1;
-    const perPage = 100.0 / progTotalPages;
-    progPct = Math.min(3, perPage * 0.08);
-    progStageFloor = 0;
-    progStageCeil = perPage * 0.55;
+    progPct = 1;
+    progEtaSec = null;
+    progLastEtaSyncMs = Date.now();
     const pt = el("progressTrack"), eta = el("statusEta");
     if (pt) pt.style.display = "block";
     if (eta) eta.style.display = "flex";
     renderProgressVisuals(false, false);
+    // Tick elapsed & smooth ETA countdown every 500ms WITHOUT artificially inflating progress bar!
     progTimer = setInterval(() => {
-      // Gently advance ONLY within the current page's [floor, ceil] slice — NEVER overshoot into the next page!
-      if (progPct < progStageCeil) {
-        const gap = progStageCeil - progPct;
-        progPct += Math.max(0.15, gap * 0.045);
-      }
       renderProgressVisuals(false, false);
     }, 500);
   }
+  function updateProgressFromJob(job) {
+    if (!job) return;
+    if (typeof job.totalPages === "number" && job.totalPages >= 1) progTotalPages = job.totalPages;
+    if (typeof job.curPage === "number" && job.curPage >= 1) progCurPage = job.curPage;
+    if (typeof job.progress === "number" && isFinite(job.progress)) {
+      progPct = Math.max(progPct, Math.min(99, job.progress));
+    }
+    if (typeof job.etaSec === "number" && isFinite(job.etaSec) && job.etaSec > 0) {
+      progEtaSec = job.etaSec;
+      progLastEtaSyncMs = Date.now();
+    }
+    renderProgressVisuals(false, false);
+  }
   function updateProgressFromLog(msg) {
-    if (!msg) return;
-    // Detect "第 X/Y 页" (works for both N uploaded images AND Y-page PDFs!)
-    const mAnyPage = msg.match(/第\s*(\d+)\s*\/\s*(\d+)\s*页/);
-    const mSinglePage = msg.match(/第\s*(\d+)\s*页/);
-    if (mAnyPage) {
-      progCurPage = Math.max(1, parseInt(mAnyPage[1], 10));
-      progTotalPages = Math.max(progTotalPages, parseInt(mAnyPage[2], 10));
-    } else if (mSinglePage) {
-      progCurPage = Math.max(progCurPage, parseInt(mSinglePage[1], 10));
-    }
-
-    const perPage = 100.0 / Math.max(1, progTotalPages);
-    const pageStart = (progCurPage - 1) * perPage;
-    let target = progPct;
-
-    if (msg.includes("逐行高清识谱")) {
-      // Starting page `progCurPage`: previous (progCurPage - 1) pages are 100% done!
-      target = pageStart + perPage * 0.08;
-      progStageCeil = pageStart + perPage * 0.55;
-    } else if (msg.includes("2 倍高清放大复核")) {
-      target = pageStart + perPage * 0.60;
-      progStageCeil = pageStart + perPage * 0.86;
-    } else if (msg.includes("终审复查")) {
-      target = pageStart + perPage * 0.90;
-      progStageCeil = pageStart + perPage * 0.98;
-    } else if (msg.includes("共提取") || msg.includes("生成简谱")) {
-      target = 98;
-      progStageCeil = 99;
-    }
-    if (target > progPct) progPct = Math.min(99, target);
-    progStageFloor = Math.max(progStageFloor, pageStart);
+    // Legacy fallback if called with string only
+    if (typeof msg === "object" && msg !== null) { updateProgressFromJob(msg); return; }
     renderProgressVisuals(false, false);
   }
   function finishProgressTracker(success) {
@@ -7990,15 +7996,36 @@
   });
 
   // Feature 25: Multi-Format Export (PDF Portrait/Landscape, MusicXML, Standard MIDI, High-DPI PNG)
-  function _downloadBlob(blob, filename) {
+  async function _downloadBlob(blob, filename, fileDesc, ext) {
+    const sb = el("statusBar"), st = el("statusText"), pt = el("progressTrack");
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.save_file_dialog) {
+      const buf = await blob.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      const res = await window.pywebview.api.save_file_dialog(filename, btoa(bin), fileDesc || "文件", ext || "");
+      if (res && res.saved) {
+        if (sb && st) { sb.classList.add("visible"); if (pt) pt.style.display = "none"; st.textContent = "✅ 已保存：" + res.path; }
+        edToast("✓ 已保存：" + filename);
+        return true;
+      }
+      if (res && res.error) {
+        if (sb && st) { sb.classList.add("visible"); if (pt) pt.style.display = "none"; st.textContent = "❌ 导出失败：" + res.error; }
+        edToast("❌ 导出失败：" + res.error);
+      }
+      return false;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = filename;
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2500);
+    if (sb && st) { sb.classList.add("visible"); if (pt) pt.style.display = "none"; st.textContent = "✅ 已开始下载：" + filename; }
+    edToast("✓ 已导出：" + filename);
+    return true;
   }
-  function exportScoreMusicXML() {
+  async function exportScoreMusicXML() {
     if (!SCORE || !SCORE.Parts || !SCORE.Parts.length) return;
     const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const title = (SCORE.Title || "Nota_Score").trim();
@@ -8044,10 +8071,9 @@
       xml += '</part>';
     });
     xml += '</score-partwise>';
-    _downloadBlob(new Blob([xml], { type: "application/vnd.recordare.musicxml+xml;charset=utf-8" }), title.replace(/[\\/:*?"<>|]+/g, "_") + ".musicxml");
-    edToast("✓ 已导出 MusicXML 文件");
+    await _downloadBlob(new Blob([xml], { type: "application/vnd.recordare.musicxml+xml;charset=utf-8" }), title.replace(/[\\/:*?"<>|]+/g, "_") + ".musicxml", "MusicXML 乐谱", ".musicxml");
   }
-  function exportScoreMIDI() {
+  async function exportScoreMIDI() {
     if (!lastRenderList || !lastRenderList.length) { edToast("请先导入乐谱"); return; }
     const title = (SCORE && SCORE.Title ? SCORE.Title : "Nota_Score").trim().replace(/[\\/:*?"<>|]+/g, "_");
     const tpq = 480;
@@ -8075,62 +8101,43 @@
     const u32 = n => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
     const header = [0x4D,0x54,0x68,0x64, 0,0,0,6, 0,0, 0,1, (tpq >> 8) & 255, tpq & 255];
     const trackHdr = [0x4D,0x54,0x72,0x6B, ...u32(trk.length)];
-    _downloadBlob(new Blob([new Uint8Array([...header, ...trackHdr, ...trk])], { type: "audio/midi" }), title + ".mid");
-    edToast("✓ 已导出标准 MIDI 文件");
+    await _downloadBlob(new Blob([new Uint8Array([...header, ...trackHdr, ...trk])], { type: "audio/midi" }), title + ".mid", "标准 MIDI 音频", ".mid");
   }
-  async function exportScorePNG() {
-    if (!SCORE) return;
-    const title = (SCORE.Title || "Nota_简谱").trim().replace(/[\\/:*?"<>|]+/g, "_");
-    const node = el("sheetPaper");
-    const rect = node.getBoundingClientRect();
-    const w = Math.max(720, Math.ceil(rect.width)), h = Math.max(960, Math.ceil(node.scrollHeight));
+  function _buildPrintHtml(title) {
     const styleText = document.querySelector("style").textContent;
-    const svgStr = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' + styleText.replace(/</g, "&lt;") + '</style><div style="background:#fff;padding:16px;">' + node.innerHTML + '</div></div></foreignObject></svg>';
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2;
-      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.scale(2, 2); ctx.drawImage(img, 0, 0);
-      c.toBlob(b => { if (b) { _downloadBlob(b, title + ".png"); edToast("✓ 已导出高清 PNG 图片"); } }, "image/png");
-    };
-    img.onerror = () => edToast("PNG 渲染失败，请改用 PDF 导出");
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
-  }
-  async function runPdfExport(landscape) {
-    if (!SCORE) {
-      const sb = el("statusBar"), st = el("statusText"), pt = el("progressTrack");
-      if (sb && st) { sb.classList.add("visible"); if (pt) pt.style.display = "none"; st.textContent = "请先导入并转换一份乐谱后再导出 PDF。"; }
-      return;
-    }
-    if (USER_PREFS.autoCollapsePdf && !isSidebarCollapsed) setSidebarCollapsed(true);
-    const btn = el("btnPrint");
-    const oldText = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "正在生成 PDF...";
-    try {
-      const title = (SCORE.Title || el("scoreTitle").textContent || "Nota_简谱").trim() || "Nota_简谱";
-      const extraPageCss = landscape ? "\n@page { size: A4 landscape; margin: 10mm; }\n.sheet-paper { max-width: 268mm !important; }\n" : "";
-      const styleText = document.querySelector("style").textContent + extraPageCss;
-      // Serialize exact slur/tie/tuplet anchor metadata onto each system-row so A4 PDF re-draws every SVG at exact A4 coordinates!
-      const sysEls = Array.from(el("sheetPaper").querySelectorAll(".system-row"));
-      const sysMeta = sysEls.map((sr, i) => {
-        const pair = (typeof lastSlurPairs !== "undefined" && lastSlurPairs) ? lastSlurPairs[i] : null;
-        return pair ? pair.anchors.map(a => ({
-          id: a.id, track: a.track,
-          tieStart: a.tieStart, tieStop: a.tieStop,
-          slurStart: a.slurStart, slurStop: a.slurStop,
-          tupletActual: a.tupletActual, tupletAction: a.tupletAction
-        })) : [];
-      });
-      const sheetClone = el("sheetPaper").cloneNode(true);
-      sheetClone.classList.add("has-score");
-      const redrawScript = `<script>
+    const sysEls = Array.from(el("sheetPaper").querySelectorAll(".system-row"));
+    const sysMeta = sysEls.map((sr, i) => {
+      const pair = (typeof lastSlurPairs !== "undefined" && lastSlurPairs) ? lastSlurPairs[i] : null;
+      return pair ? pair.anchors.map(a => ({
+        id: a.id, track: a.track,
+        tieStart: a.tieStart, tieStop: a.tieStop,
+        slurStart: a.slurStart, slurStop: a.slurStop,
+        tupletActual: a.tupletActual, tupletAction: a.tupletAction
+      })) : [];
+    });
+    const sheetClone = el("sheetPaper").cloneNode(true);
+    sheetClone.classList.add("has-score");
+    const redrawScript = `<script>
 (function(){
   const SYS_META = ${JSON.stringify(sysMeta)};
   const drawBrace = ${drawBrace.toString()};
   const drawSlursOnSystem = ${drawSlursOnSystem.toString()};
   function redrawAll(){
+    // A4 portrait printable width at 96dpi with 8mm left/right margins = 194mm = ~733px.
+    // MUST clamp against 728px (NOT screen clientWidth which is ~1200px in headless Edge!)
+    const paper = document.getElementById("sheetPaper");
+    const maxW = Math.min(728, paper ? (paper.clientWidth || 728) : 728);
     const rows = document.querySelectorAll(".system-row");
+    rows.forEach((sr) => {
+      sr.style.zoom = "";
+      sr.style.width = maxW + "px";
+      const sw = Math.max(sr.scrollWidth, ...Array.from(sr.querySelectorAll(".staff-row")).map(el => el.scrollWidth));
+      if (sw > maxW + 1) {
+        const z = Math.max(0.28, (maxW - 2) / sw);
+        sr.style.width = sw + "px";
+        sr.style.zoom = z.toFixed(4);
+      }
+    });
     rows.forEach((sr, i) => {
       const svg = sr.querySelector(".slur-overlay");
       if (!svg) return;
@@ -8144,18 +8151,61 @@
   redrawAll();
 })();
 <\/script>`;
-      const printHtml =
-        '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>' +
-        title.replace(/[<>&"]/g, "") +
-        '</title><style>' + styleText +
-        '\n@page{size:A4;margin:18mm 12mm 15mm 12mm;}' +
-        'html,body{height:auto!important;overflow:visible!important;background:#fff!important;margin:0 auto!important;padding:0!important;width:186mm!important;}' +
-        '.sheet-paper{width:186mm!important;box-shadow:none!important;border:none!important;border-radius:0!important;padding:0!important;min-height:0!important;background:#fff!important;color:#111!important;}' +
-        '.systems-container{gap:12px!important;margin-top:6px;}.systems-container.single-melody{gap:6px!important;}' +
-        '.system-row{break-inside:avoid;page-break-inside:avoid;padding-top:10px;padding-bottom:2px;margin-bottom:0!important;animation:none!important;}' +
-        '.editable-field{border:none!important;background:transparent!important;padding:0!important;}.editable-field:empty{display:none!important;}' +
-        '#scoreSoftware,.sheet-footer,.empty-state{display:none!important;}' +
-        '</style></head><body>' + sheetClone.outerHTML + redrawScript + '</body></html>';
+    const pageRule =
+      '\n@page{size:A4 portrait;margin:10mm 8mm 10mm 8mm;}' +
+      'html,body{height:auto!important;width:728px!important;max-width:728px!important;overflow-x:hidden!important;background:#fff!important;margin:0!important;padding:0!important;}' +
+      '.sheet-paper{width:728px!important;max-width:728px!important;box-sizing:border-box!important;box-shadow:none!important;border:none!important;border-radius:0!important;padding:0!important;margin:0!important;min-height:0!important;background:#fff!important;color:#111!important;overflow-x:hidden!important;}' +
+      '.systems-container{width:728px!important;max-width:728px!important;gap:14px!important;margin-top:8px;}.systems-container.single-melody{gap:8px!important;}' +
+      '.system-row{width:728px;box-sizing:border-box!important;break-inside:avoid;page-break-inside:avoid;padding-top:10px;padding-bottom:2px;margin-bottom:0!important;animation:none!important;overflow-x:hidden!important;}' +
+      '.measure-box{flex:1 1 auto!important;}';
+    return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>' +
+      title.replace(/[<>&"]/g, "") +
+      '</title><style>' + styleText + pageRule +
+      '.editable-field{border:none!important;background:transparent!important;padding:0!important;}.editable-field:empty{display:none!important;}' +
+      '#scoreSoftware,.sheet-footer,.empty-state{display:none!important;}' +
+      '</style></head><body>' + sheetClone.outerHTML + redrawScript + '</body></html>';
+  }
+  async function exportScorePNG() {
+    if (!SCORE) { edToast("请先导入乐谱"); return; }
+    const btn = el("btnPrint"), oldText = btn.textContent;
+    btn.disabled = true; btn.textContent = "正在生成 PNG...";
+    try {
+      const title = (SCORE.Title || el("scoreTitle").textContent || "Nota_简谱").trim() || "Nota_简谱";
+      const printHtml = _buildPrintHtml(title);
+      const resp = await fetch("api/export-png", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html: printHtml, title })
+      });
+      if (!resp.ok) {
+        let errMsg = "PNG 生成失败";
+        try { const j = await resp.json(); errMsg = j.error || errMsg; } catch (e) {}
+        throw new Error(errMsg);
+      }
+      const blob = await resp.blob();
+      await _downloadBlob(blob, title.replace(/[\\/:*?"<>|]+/g, "_") + ".png", "PNG 高清图片", ".png");
+    } catch (err) {
+      const sb = el("statusBar"), st = el("statusText"), pt = el("progressTrack");
+      if (sb && st) { sb.classList.add("visible"); if (pt) pt.style.display = "none"; st.textContent = "❌ PNG 导出失败：" + err.message; }
+      edToast("❌ PNG 导出失败：" + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = oldText;
+    }
+  }
+  async function runPdfExport() {
+    if (!SCORE) {
+      const sb = el("statusBar"), st = el("statusText"), pt = el("progressTrack");
+      if (sb && st) { sb.classList.add("visible"); if (pt) pt.style.display = "none"; st.textContent = "请先导入并转换一份乐谱后再导出 PDF。"; }
+      return;
+    }
+    if (USER_PREFS.autoCollapsePdf && !isSidebarCollapsed) setSidebarCollapsed(true);
+    const btn = el("btnPrint");
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "正在生成 PDF...";
+    try {
+      const title = (SCORE.Title || el("scoreTitle").textContent || "Nota_简谱").trim() || "Nota_简谱";
+      const printHtml = _buildPrintHtml(title);
 
       const resp = await fetch("api/export-pdf", {
         method: "POST",
@@ -8168,34 +8218,7 @@
         throw new Error(errMsg);
       }
       const blob = await resp.blob();
-      const sb = el("statusBar"), st = el("statusText"), pt = el("progressTrack");
-
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_pdf_dialog) {
-        const buf = await blob.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        let bin = "";
-        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-        const res = await window.pywebview.api.save_pdf_dialog(title, btoa(bin));
-        if (res && res.saved && sb && st) {
-          sb.classList.add("visible"); if (pt) pt.style.display = "none";
-          st.textContent = "✅ PDF 已保存：" + res.path;
-        } else if (res && res.error) {
-          throw new Error(res.error);
-        }
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = title.replace(/[\\/:*?"<>|]+/g, "_") + ".pdf";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        if (sb && st) {
-          sb.classList.add("visible"); if (pt) pt.style.display = "none";
-          st.textContent = "✅ PDF 已开始下载：" + a.download;
-        }
-      }
+      await _downloadBlob(blob, title.replace(/[\\/:*?"<>|]+/g, "_") + ".pdf", "PDF 文档", ".pdf");
     } catch (err) {
       const sb = el("statusBar"), st = el("statusText"), pt = el("progressTrack");
       if (sb && st) { sb.classList.add("visible"); if (pt) pt.style.display = "none"; st.textContent = "❌ PDF 导出失败：" + err.message; }
@@ -8229,8 +8252,7 @@
       if (!b) return;
       _closeExpPop();
       const kind = b.dataset.exp;
-      if (kind === "pdf-portrait") runPdfExport(false);
-      else if (kind === "pdf-landscape") runPdfExport(true);
+      if (kind === "pdf-portrait") runPdfExport();
       else if (kind === "musicxml") exportScoreMusicXML();
       else if (kind === "midi") exportScoreMIDI();
       else if (kind === "png") exportScorePNG();
@@ -9637,8 +9659,8 @@
         if (job.status === "running") {
           const msg = job.message || "正在识别...";
           statusText.textContent = msg;
-          updateProgressFromLog(msg);
-          window._pollTimer = setTimeout(() => pollJob(jobId), 700);
+          updateProgressFromJob(job);
+          window._pollTimer = setTimeout(() => pollJob(jobId), 600);
         }
         else if (job.status === "done") {
           window._notaBusyUploading = false; window._activeJobId = null;
