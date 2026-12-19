@@ -1,15 +1,15 @@
 name: Build Nota macOS App
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
     branches: [ main, master ]
     paths:
-      - 'mac/**'
-      - '.github/workflows/build-macos.yml'
-
-permissions:
-  contents: write
+      - "mac/**"
+      - ".github/workflows/build-macos.yml"
 
 jobs:
   build-macos:
@@ -24,19 +24,6 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-          cache-dependency-path: mac/requirements.txt
-
-      - name: Inject cloud_config.json from encrypted secret
-        env:
-          NOTA_CLOUD_CONFIG: ${{ secrets.NOTA_CLOUD_CONFIG }}
-        run: |
-          if [ -n "$NOTA_CLOUD_CONFIG" ]; then
-            printf '%s\n' "$NOTA_CLOUD_CONFIG" > mac/cloud_config.json
-            echo "Injected mac/cloud_config.json from NOTA_CLOUD_CONFIG secret."
-          else
-            echo "{}" > mac/cloud_config.json
-            echo "Warning: NOTA_CLOUD_CONFIG secret not set; using empty config."
-          fi
 
       - name: Build Nota.app and DMG
         working-directory: mac
@@ -62,23 +49,23 @@ jobs:
           sleep 3
 
           screencapture -x dist/preview/nota_macos_fullscreen.png || true
+          WIN_ID=$(osascript -e 'tell application "System Events" to tell process "Nota" to get id of window 1' 2>/dev/null || true)
+          if [ -n "$WIN_ID" ]; then
+            screencapture -x -l "$WIN_ID" dist/preview/nota_macos_window.png || true
+          fi
+
           if [ -f "$HOME/Library/Logs/Nota/nota_runtime.log" ]; then
             cp "$HOME/Library/Logs/Nota/nota_runtime.log" dist/preview/nota_runtime.log
           fi
 
+          pgrep -fl Nota || true
           osascript -e 'tell application "Nota" to quit' || true
           sleep 2
           kill "$APP_PID" 2>/dev/null || true
           pkill -f "Nota.app/Contents/MacOS/Nota" || true
           ls -lh dist/preview/
 
-      - name: Auto-publish DMG to v2.1.1 Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload v2.1.1 mac/dist/*.dmg --clobber
-
-      - name: Upload DMG Artifact
+      - name: Upload DMG Installer Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Nota-macOS-DMG
@@ -92,3 +79,14 @@ jobs:
           name: Nota-macOS-Preview
           path: mac/dist/preview/
           retention-days: 30
+
+      - name: Attach DMG to v2.2.0 GitHub Release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v2.2.0 >/dev/null 2>&1; then
+            gh release upload v2.2.0 mac/dist/*.dmg --clobber
+          else
+            gh release create v2.2.0 mac/dist/*.dmg --title "Nota v2.2.0（全离线整合版）" --notes "Nota v2.2.0 更新：V2 识谱引擎全面提速与精准化、全局拍号锁死、重升号映射修复、满宽竖版 PDF/PNG/MIDI/MusicXML 导出修复、跨平台 macOS 同步更新。"
+          fi
