@@ -1,15 +1,37 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for building Nota.app on macOS."""
+"""PyInstaller spec for building Nota.app on macOS (safe to run directly inside StaffToJianpu)."""
 import os
-from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import collect_all
 
 block_cipher = None
 
+# Explicitly bundle ONLY runtime files from train/ (never train/data/ or train/corpus/)
+TRAIN_RUNTIME_FILES = [
+    "hybrid_omr.py",
+    "neural_omr.py",
+    "omr_v2_plugins.py",
+    "measure_auditor_plugin.py",
+    "layout_auditor_plugin.py",
+    "music_mark_detectors.py",
+    "symbol_verifier_plugin.py",
+    "train_omr.py",
+    "train_auditor.py",
+    "render_data.py",
+    "omr_unet.pt",
+    "auditor_net.pt",
+    "layout_auditor_net.pt",
+    "layout_auditor_weights.json",
+]
+
 datas = [
     ("web", "web"),
-    ("train", "train"),
     ("cloud_config.json", "."),
 ]
+for fname in TRAIN_RUNTIME_FILES:
+    fpath = os.path.join("train", fname)
+    if os.path.isfile(fpath):
+        datas.append((fpath, "train"))
+
 binaries = []
 hiddenimports = [
     "web_server",
@@ -27,6 +49,10 @@ hiddenimports = [
     "PIL",
     "torch",
     "numpy",
+    "omr_v2_plugins",
+    "deskew",
+    "music21",
+    "music21.meter",
 ]
 
 for pkg in ("homr", "rapidocr_onnxruntime", "rapidocr", "onnxruntime"):
@@ -94,8 +120,8 @@ app = BUNDLE(
     info_plist={
         "CFBundleName": "Nota",
         "CFBundleDisplayName": "Nota",
-        "CFBundleVersion": "2.1.1",
-        "CFBundleShortVersionString": "2.1.1",
+        "CFBundleVersion": "2.2.0",
+        "CFBundleShortVersionString": "2.2.0",
         "NSHighResolutionCapable": True,
         "LSMinimumSystemVersion": "12.0",
         "NSRequiresAquaSystemAppearance": False,

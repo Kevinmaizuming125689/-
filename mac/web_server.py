@@ -197,11 +197,59 @@ def _save_original_pages(job_id, file_paths):
     return urls
 
 
+_BENCH_PATH = os.path.join(accounts.DATA_DIR, "omr_bench.json")
+
+
+def _load_sec_per_page():
+    try:
+        with open(_BENCH_PATH, "r", encoding="utf-8") as f:
+            d = json.load(f)
+            v = float(d.get("secPerPage", 22.0))
+            if 2.0 <= v <= 300.0:
+                return v
+    except Exception:
+        pass
+    return 22.0
+
+
+def _save_sec_per_page(measured_sec_per_page):
+    try:
+        if not (1.5 <= measured_sec_per_page <= 300.0):
+            return
+        old = _load_sec_per_page()
+        blended = round(old * 0.4 + measured_sec_per_page * 0.6, 2)
+        with open(_BENCH_PATH, "w", encoding="utf-8") as f:
+            json.dump({"secPerPage": blended, "updated": int(time.time())}, f)
+    except Exception:
+        pass
+
+
+def _prewarm_omr_models():
+    """Quietly pre-load TinyUNet + homr in background at app startup so first recognition has zero cold-start delay."""
+    try:
+        if TRAIN_DIR not in sys.path:
+            sys.path.insert(0, TRAIN_DIR)
+        import hybrid_omr as _hm
+        _hm._get_cached_unet()
+        _hm.ensure_homr_weights(False)
+    except Exception:
+        pass
+
+
 def _run_conversion_job(job_id, file_paths, cleanup_dir):
+    t_job_start = time.time()
+    base_sec_per_page = _load_sec_per_page()
     try:
         orig_pages = _save_original_pages(job_id, file_paths)
+        n_total_pages = max(1, len(orig_pages) if orig_pages else len(file_paths))
         with JOBS_LOCK:
-            JOBS[job_id]["message"] = f"正在启动识别引擎（共 {len(file_paths)} 个文件）..."
+            if job_id in JOBS:
+                JOBS[job_id]["totalPages"] = n_total_pages
+                JOBS[job_id]["curPage"] = 1
+                JOBS[job_id]["completedPages"] = 0
+                JOBS[job_id]["progress"] = 1.0
+                JOBS[job_id]["etaSec"] = round(n_total_pages * base_sec_per_page, 1)
+                JOBS[job_id]["message"] = f"正在启动识别引擎（共 {n_total_pages} 页）..."
 
         first_file = file_paths[0]
         ext0 = os.path.splitext(first_file)[1].lower()
@@ -210,9 +258,10 @@ def _run_conversion_job(job_id, file_paths, cleanup_dir):
         if len(file_paths) == 1 and ext0 in (".mxl", ".xml", ".musicxml"):
             with JOBS_LOCK:
                 JOBS[job_id]["message"] = "检测到 MusicXML 乐谱，正在直接解析..."
+                JOBS[job_id]["progress"] = 50.0
+                JOBS[job_id]["etaSec"] = 1.0
             score = _parse_direct_musicxml(first_file, title)
         else:
-            # Persistent in-process OMR Worker: keeps PyTorch, TrOMR/homr, TinyUNet & RapidOCR WARM in RAM (zero cold start!)
             if TRAIN_DIR not in sys.path:
                 sys.path.insert(0, TRAIN_DIR)
             import hybrid_omr as _homr_mod
@@ -224,23 +273,57 @@ def _run_conversion_job(job_id, file_paths, cleanup_dir):
                         if job_id in JOBS:
                             JOBS[job_id]["message"] = zh
 
+            def _on_stats(info):
+                tp = max(1, int(info.get("totalPages") or n_total_pages))
+                cp = max(1, min(tp, int(info.get("curPage") or 1)))
+                done_p = max(0, min(tp, int(info.get("completedPages") or 0)))
+                p_frac = max(0.0, min(1.0, float(info.get("pageFrac") or 0.0)))
+                phase = info.get("phase") or ""
+                # Exact 100 / N per-page allocation!
+                if phase == "page_done":
+                    work_done = done_p / float(tp)
+                else:
+                    work_done = ((cp - 1) + p_frac) / float(tp)
+                pct = max(1.0, min(99.0, work_done * 100.0))
+                elapsed = max(0.5, time.time() - t_job_start)
+                # Real reference-based ETA: blend machine benchmark + live measured speed
+                bench_rem = max(1.0, (1.0 - work_done) * tp * base_sec_per_page)
+                if work_done >= 0.04 and elapsed >= 1.5:
+                    live_rem = max(1.0, elapsed * (1.0 - work_done) / work_done)
+                    w_live = min(0.88, work_done / 0.15)
+                    eta = w_live * live_rem + (1.0 - w_live) * bench_rem
+                else:
+                    eta = bench_rem
+                with JOBS_LOCK:
+                    if job_id in JOBS:
+                        JOBS[job_id]["totalPages"] = tp
+                        JOBS[job_id]["curPage"] = cp
+                        JOBS[job_id]["completedPages"] = done_p
+                        JOBS[job_id]["progress"] = round(pct, 1)
+                        JOBS[job_id]["etaSec"] = round(max(1.0, min(1800.0, eta)), 1)
+
             def _is_cancelled():
                 with JOBS_LOCK:
                     return bool(JOBS.get(job_id, {}).get("cancelled"))
 
             with _OMR_LOCK:
-                score = _homr_mod.recognize_hybrid(list(file_paths), progress_cb=_on_prog, cancel_cb=_is_cancelled)
+                score = _homr_mod.recognize_hybrid(
+                    list(file_paths), progress_cb=_on_prog, cancel_cb=_is_cancelled, stats_cb=_on_stats
+                )
             with JOBS_LOCK:
                 if JOBS.get(job_id, {}).get("cancelled"):
                     JOBS[job_id]["status"] = "cancelled"
                     JOBS[job_id]["message"] = "已取消识别"
                     return
+            _save_sec_per_page((time.time() - t_job_start) / float(n_total_pages))
 
         if orig_pages:
             score["_origPages"] = orig_pages
         m_cnt = len(score.get("Parts", [{}])[0].get("Measures", []))
         with JOBS_LOCK:
             JOBS[job_id]["status"] = "done"
+            JOBS[job_id]["progress"] = 100.0
+            JOBS[job_id]["etaSec"] = 0.0
             JOBS[job_id]["message"] = f"识别完成，共 {m_cnt} 小节"
             JOBS[job_id]["measuresCount"] = m_cnt
             JOBS[job_id]["origPages"] = orig_pages
@@ -546,7 +629,9 @@ class NotaHandler(BaseHTTPRequestHandler):
             self._send_json({"jobId": job_id}, 200)
             return
 
-        if parsed.path == "/api/export-pdf":
+        if parsed.path in ("/api/export-pdf", "/api/export-png"):
+            want_png = (parsed.path == "/api/export-png")
+            work_dir = None
             try:
                 payload = json.loads(body.decode("utf-8"))
                 html_doc = payload.get("html") or ""
@@ -558,8 +643,6 @@ class NotaHandler(BaseHTTPRequestHandler):
                 work_dir = tempfile.mkdtemp(prefix="nota_pdf_")
                 html_path = os.path.join(work_dir, "score.html")
                 pdf_path = os.path.join(work_dir, "score.pdf")
-                with open(html_path, "w", encoding="utf-8") as f:
-                    f.write(html_doc)
 
                 browser_cands = [
                     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -580,7 +663,7 @@ class NotaHandler(BaseHTTPRequestHandler):
                 ]
                 browser_exe = next((p for p in browser_cands if p and os.path.isfile(p)), "")
                 if not browser_exe:
-                    self._send_json({"error": "未找到内置 Edge/Chrome PDF 渲染器"}, 500)
+                    self._send_json({"error": "未找到内置 Edge/Chrome 渲染器"}, 500)
                     return
 
                 # Sanitize HTML against file:// LFI / external SSRF before headless PDF render
@@ -592,37 +675,71 @@ class NotaHandler(BaseHTTPRequestHandler):
                 from pathlib import Path
                 file_url = Path(html_path).resolve().as_uri()
                 prof_dir = os.path.join(work_dir, "edge_prof")
-                cmd = [
-                    browser_exe,
-                    "--headless=new",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--disable-extensions",
-                    "--disable-sync",
-                    "--disable-default-apps",
-                    "--disable-background-networking",
-                    "--disable-component-update",
-                    "--no-pdf-header-footer",
-                    "--print-to-pdf-no-header",
-                    f"--user-data-dir={prof_dir}",
-                    f"--print-to-pdf={pdf_path}",
-                    file_url,
-                ]
                 kw = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "timeout": 90}
                 if os.name == "nt":
                     kw["creationflags"] = subprocess.CREATE_NO_WINDOW
-                subprocess.run(cmd, **kw)
+                for hl_flag in ("--headless=new", "--headless"):
+                    cmd = [
+                        browser_exe,
+                        hl_flag,
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--no-first-run",
+                        "--disable-extensions",
+                        "--disable-sync",
+                        "--disable-default-apps",
+                        "--disable-background-networking",
+                        "--disable-component-update",
+                        "--no-pdf-header-footer",
+                        "--print-to-pdf-no-header",
+                        f"--user-data-dir={prof_dir}",
+                        f"--print-to-pdf={pdf_path}",
+                        file_url,
+                    ]
+                    subprocess.run(cmd, **kw)
+                    if os.path.isfile(pdf_path) and os.path.getsize(pdf_path) >= 200:
+                        break
 
                 if not os.path.isfile(pdf_path) or os.path.getsize(pdf_path) < 200:
-                    self._send_json({"error": "PDF 生成失败，请稍后重试"}, 500)
+                    self._send_json({"error": "渲染失败，请稍后重试"}, 500)
                     return
+
+                if want_png:
+                    import fitz
+                    from PIL import Image
+                    import io as _io
+                    doc = fitz.open(pdf_path)
+                    imgs = []
+                    mat = fitz.Matrix(2.2, 2.2)
+                    for pg in doc:
+                        pix = pg.get_pixmap(matrix=mat, alpha=False)
+                        imgs.append(Image.frombytes("RGB", [pix.width, pix.height], pix.samples))
+                    doc.close()
+                    if not imgs:
+                        self._send_json({"error": "PNG 渲染为空"}, 500)
+                        return
+                    total_w = max(im.width for im in imgs)
+                    total_h = sum(im.height for im in imgs)
+                    stitched = Image.new("RGB", (total_w, total_h), (255, 255, 255))
+                    y_off = 0
+                    for im in imgs:
+                        stitched.paste(im, (0, y_off))
+                        y_off += im.height
+                    buf = _io.BytesIO()
+                    stitched.save(buf, format="PNG", optimize=True)
+                    out_bytes = buf.getvalue()
+                    enc_name = urllib.parse.quote(safe_title + ".png")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Disposition", f"attachment; filename=\"nota.png\"; filename*=UTF-8''{enc_name}")
+                    self.send_header("Content-Length", str(len(out_bytes)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(out_bytes)
+                    return
+
                 with open(pdf_path, "rb") as f:
                     pdf_bytes = f.read()
-                try:
-                    shutil.rmtree(work_dir, ignore_errors=True)
-                except Exception:
-                    pass
-
                 enc_name = urllib.parse.quote(safe_title + ".pdf")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/pdf")
@@ -633,8 +750,14 @@ class NotaHandler(BaseHTTPRequestHandler):
                 self.wfile.write(pdf_bytes)
                 return
             except Exception as ex:
-                self._send_json({"error": "导出 PDF 失败: " + str(ex)}, 500)
+                self._send_json({"error": "导出失败: " + str(ex)}, 500)
                 return
+            finally:
+                if work_dir:
+                    try:
+                        shutil.rmtree(work_dir, ignore_errors=True)
+                    except Exception:
+                        pass
 
         if parsed.path.startswith("/api/cancel/"):
             jid = parsed.path[len("/api/cancel/"):].strip("/")
@@ -665,6 +788,7 @@ def main():
     parser.add_argument("--no-browser", action="store_true", help="启动时不自动打开浏览器")
     args = parser.parse_args()
 
+    threading.Timer(1.5, _prewarm_omr_models).start()
     srv = ThreadingHTTPServer((args.host, args.port), NotaHandler)
     lan_ip = get_lan_ip()
     local_url = f"http://127.0.0.1:{args.port}"

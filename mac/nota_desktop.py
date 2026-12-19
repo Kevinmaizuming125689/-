@@ -371,33 +371,42 @@ class WindowApi:
         except Exception:
             os._exit(0)
 
-    def save_pdf_dialog(self, title, b64_pdf):
-        """Open native Windows Save File dialog and write PDF directly (no system print dialog!)."""
-        import base64
-        import re
-        safe = re.sub(r'[\\/:*?"<>|\r\n]+', "_", (title or "Nota_简谱").strip())[:80] or "Nota_简谱"
-        if not safe.lower().endswith(".pdf"):
-            safe += ".pdf"
+    def save_file_dialog(self, filename, b64_data, file_desc="文件", ext=""):
+        """Open native OS Save File dialog (Windows & macOS) for PDF / MusicXML / MIDI / PNG exports."""
+        import base64, re
+        if not self._window:
+            return {"saved": False, "cancelled": False, "error": "窗口未就绪"}
+        ext_norm = str(ext or "").strip().lower()
+        if ext_norm and not ext_norm.startswith("."):
+            ext_norm = "." + ext_norm
+        safe = re.sub(r'[\\/:*?"<>|\r\n]+', "_", str(filename or "Nota_Export").strip())[:90] or "Nota_Export"
+        if ext_norm and not safe.lower().endswith(ext_norm):
+            safe += ext_norm
         downloads = os.path.join(os.path.expanduser("~"), "Downloads")
         if not os.path.isdir(downloads):
             downloads = os.path.expanduser("~")
         try:
+            dlg_type = webview.FileDialog.SAVE if hasattr(webview, "FileDialog") else webview.SAVE_DIALOG
+            ft = (f"{file_desc} (*{ext_norm})",) if ext_norm else ("所有文件 (*.*)",)
             result = self._window.create_file_dialog(
-                webview.SAVE_DIALOG,
+                dlg_type,
                 directory=downloads,
                 save_filename=safe,
-                file_types=("PDF 文档 (*.pdf)",),
+                file_types=ft,
             )
             if not result:
                 return {"saved": False, "cancelled": True, "path": ""}
             out_path = result[0] if isinstance(result, (list, tuple)) else str(result)
-            if not out_path.lower().endswith(".pdf"):
-                out_path += ".pdf"
+            if ext_norm and not out_path.lower().endswith(ext_norm):
+                out_path += ext_norm
             with open(out_path, "wb") as f:
-                f.write(base64.b64decode(b64_pdf))
+                f.write(base64.b64decode(b64_data))
             return {"saved": True, "cancelled": False, "path": out_path}
         except Exception as ex:
             return {"saved": False, "cancelled": False, "error": str(ex)}
+
+    def save_pdf_dialog(self, title, b64_pdf):
+        return self.save_file_dialog(title, b64_pdf, "PDF 文档", ".pdf")
 
 
 def _on_window_ready(api, icon_path):
